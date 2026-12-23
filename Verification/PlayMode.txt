@@ -13,11 +13,24 @@ Prize Chest
 Intro Match
 Ready Match
 Scope Match
-Shots 3 health 105
+Wall Match
+Crack Match
+Fracture Match
+Rubble Match
 Impacts Match
+Shots 3 health 105
+Wood0 Match
+Boards0 Match
+Wood1 Match
+Boards1 Match
+Wood2 Match
+Boards2 Match
+Barrel Match
+Smoke Match
+PASS seven consecutive scoped shots, crate collapse, barrel and active renderer materials
 Hide Match
 Defense Match
-Editor defense, 450x900 render texture, 121 frames over 2.009 seconds
+Editor defense, 450x900 render texture, 121 frames over 2.004 seconds
 Pause Pause
 Gear Match
 Won Results
@@ -26,6 +39,8 @@ Defeat Results
 PASS Play Mode
 PASS zones, falloff, cadence, reload, purchase, gear, merge, chest, save round trip
 PASS 30 victories and 30 zero-shot defeats across all contracts
+PASS both walls, fracture, open gap, adjacent cover and shot through gap
+PASS unsupported course settles and blocks its new location
 PASS cover removal and single barrel event
 Home800 Home
 Home1000 Home

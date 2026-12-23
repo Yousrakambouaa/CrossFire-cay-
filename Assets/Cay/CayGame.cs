@@ -106,6 +106,7 @@ namespace Cay
             island?.Dispose(); island = new Island(book); duel = new Duel(book, p, mission, Random.Range(1, 100000));
             island.Battle(p, duel);
             duel.changed = PhaseChange; duel.impact = Impact; duel.pickup = Pickup; duel.fire = Fire;
+            duel.splashImpact = (block, point) => island.Damage(block, point, true);
             scoped = false; zoom = kick = shake = viewX = 0; hp = duel.player.health; enemyHp = duel.enemy.health;
             aim = new Vector2(0, 1.23f); Go(Page.Match); PhaseChange(Phase.Intro); PoseActors(.01f); CameraStep(.01f);
         }
@@ -136,10 +137,20 @@ namespace Cay
         void Impact(bool home, Vector2 pt, Hit hit, int dealt, Barrier block)
         {
             Vector3 pos = new Vector3(pt.x, pt.y, home ? 0 : Duel.Distance);
-            if (block != null) { island.Damage(block); pos.z = home ? .38f : Duel.Distance - 1; }
+            if (block != null) { island.Damage(block, pt); pos.z = home ? .38f : Duel.Distance - 1; }
             bool blast = hit == Hit.Blast;
-            if (blast) { fx.Emit(4, pos, .74f); fx.Sfx("boom", .92f); shake = .18f; fx.Buzz(); }
-            else if (block != null) { fx.Emit(block.kind == Prop.Crate ? 3 : 2, pos, .52f); fx.Sfx(block.kind == Prop.Crate ? "wood" : "debris", .58f); }
+            if (blast) { fx.Emit(4, pos, .36f); fx.Sfx("boom", .92f); shake = .18f; fx.Buzz(); }
+            else if (block != null)
+            {
+                bool wood = block.kind == Prop.Crate;
+                fx.Sfx(wood ? "wood" : "tap", .56f, wood ? 1.14f : .72f);
+                if (block.hp == 0)
+                {
+                    fx.Sfx(wood ? "rustle" : "debris", .63f, wood ? .83f : .68f);
+                    if (!wood) fx.Sfx("boom", .21f, 1.45f);
+                    shake = .065f;
+                }
+            }
             else if (hit == Hit.Miss) { fx.Emit(3, new Vector3(pt.x, 0, pos.z + 1), .23f); fx.Sfx("tap", .3f); }
             if (dealt > 0)
             {
@@ -194,17 +205,17 @@ namespace Cay
             if (u.Layout(cam)) { CancelPress(); Draw(); }
             age += Time.unscaledDeltaTime; u.Animate(age); fx.Tick();
             ReadInput();
-            if (island != null) island.Tick();
+            if (page != Page.Match && island != null) island.Tick();
             if (page == Page.Chest) ChestStep(dt);
             if (page == Page.Results && duel.Won) counter.text = "+$" + Mathf.RoundToInt(book.missions[mission].reward * Mathf.Clamp01(age * 1.65f));
             if (page != Page.Match || dt <= 0) return;
             dt = Time.deltaTime; if (dt <= 0) return;
             if (scoped)
             {
-                still = pointer < 0 && trigger < 0 ? still + dt : 0;
-                if (!p.sticky && still > Mathf.Max(.55f, 1 / duel.gun.spec.rate + .1f)) scoped = false;
+                still = pointer < 0 && trigger < 0 && duel.gun.reload <= 0 ? still + dt : 0;
+                if (!p.sticky && still > 1.15f) scoped = false;
             }
-            duel.Tick(dt, move); PoseActors(dt); CameraStep(dt); HudStep(dt);
+            duel.Tick(dt, move); island.Tick(); PoseActors(dt); CameraStep(dt); HudStep(dt);
             if (Mathf.Abs(duel.player.speed) > .1f && (steps -= dt) <= 0) { steps = .24f; fx.Sfx("step", .36f); }
             if (duel.phase == Phase.Finish && duel.left <= 0) Go(Page.Results);
         }

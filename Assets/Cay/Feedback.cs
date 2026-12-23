@@ -47,7 +47,16 @@ namespace Cay
             if (!g) { g = bursts[kind, slot] = Object.Instantiate(book.particles[kind], anchor); }
             g.SetActive(false); g.transform.position = at; g.transform.localScale = Vector3.one * size;
             g.SetActive(true); expiry[kind, slot] = Time.time + (kind == 6 ? 2 : 1.35f);
-            foreach (var ps in g.GetComponentsInChildren<ParticleSystem>()) { ps.Clear(false); ps.Play(false); }
+            foreach (var ps in g.GetComponentsInChildren<ParticleSystem>())
+            {
+                if (kind == 4)
+                {
+                    var main = ps.main;
+                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    main.simulationSpeed = 1.65f;
+                }
+                ps.Clear(false); ps.Play(false);
+            }
         }
         public void Tick()
         {

@@ -136,7 +136,7 @@ MonoBehaviour:
   blastRadius: 2.65
   blastDamage: 94
   concrete: 66
-  wood: 35
+  wood: 78
   items:
   - title: Tidewatch
     model: Standard sniper rifle

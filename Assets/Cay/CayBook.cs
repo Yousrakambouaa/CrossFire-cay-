@@ -36,7 +36,7 @@ namespace Cay
         public Font display, body;
         public Material sand, wave;
         public float blastRadius = 2.65f;
-        public int blastDamage = 94, concrete = 66, wood = 35;
+        public int blastDamage = 94, concrete = 66, wood = 78;
         public Item[] items ={
   new("Tidewatch","Standard sniper rifle",65,1,34,19,2.5f,1.7f),
   new("Reef Runner","Advanced sniper rifle",350,2,28,27,3.5f,1.32f),

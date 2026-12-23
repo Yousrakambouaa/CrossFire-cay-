@@ -75,63 +75,42 @@ namespace Cay
         {
             scout = new Performer(b, root, profile.actor, profile.rifle, profile.helmet, profile.vest);
             rival = new Performer(b, root, d.level.rival, d.level.rival - 1, false, false);
+            breakage = new Breakage(root, b, profile.high);
             foreach (var p in d.props) Block(p);
             foreach (var x in d.pickups) cash[x] = Put("Cash bundle", x, .36f, -.35f, .52f);
         }
         void Block(Barrier p)
         {
-            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, 0, p.home ? .88f : Duel.Distance - .66f, 1, p.home ? 180 : 0);
-            float baseH = p.kind == Prop.Wall ? .36f : p.kind == Prop.Crate ? .65f : 1;
-            t.localScale = new Vector3(p.kind == Prop.Barrel ? p.width / .74f : p.width, p.height / baseH, p.kind == Prop.Wall ? 1.46f : 1);
-            if (p.hp < p.max && p.kind == Prop.Crate) t.rotation *= Quaternion.Euler(0, 7, 4);
+            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.home ? .88f : Duel.Distance - .66f, 1, p.home ? 180 : 0);
+            t.localScale = p.kind == Prop.Wall ? Vector3.one * p.width :
+                new Vector3(p.kind == Prop.Barrel ? p.width / .74f : p.width, p.kind == Prop.Crate ? p.height / .65f : p.height, 1);
             blocks[p] = t;
         }
-        public void Damage(Barrier p)
+        Breakage breakage;
+        readonly HashSet<Barrier> cracked = new();
+        readonly Dictionary<Barrier, float> kicks = new();
+        public void Damage(Barrier p, Vector2 point, bool secondary = false)
         {
-            if (blocks.Remove(p, out var t))
+            if (!blocks.TryGetValue(p, out var t)) return;
+            breakage.Burst(p, point, t.position.z, secondary);
+            if (p.hp == 0 || (p.kind == Prop.Wall && cracked.Add(p)))
             {
-                if (p.hp == 0) BreakApart(t);
+                blocks.Remove(p);
                 t.gameObject.SetActive(false);
                 Object.Destroy(t.gameObject);
+                if (p.hp == 0) return;
+                Block(p);
+                t = blocks[p];
             }
-            if (p.hp > 0) Block(p);
-        }
-
-        // The fragments inherit the prop's UVs and material. Their motion is cosmetic.
-        readonly List<(Transform part, Mesh mesh, Vector3 origin, Vector3 velocity, float start)> debris = new();
-        void BreakApart(Transform source)
-        {
-            var filter = source.GetComponentInChildren<MeshFilter>();
-            var mesh = filter.sharedMesh;
-            if (!mesh.isReadable) return;
-            var points = mesh.vertices;
-            var indices = mesh.triangles;
-            var chunks = new List<int>[6];
-            for (int i = 0; i < 6; i++) chunks[i] = new List<int>();
-            var center = filter.GetComponent<Renderer>().bounds.center;
-            for (int i = 0; i < indices.Length; i += 3)
+            if (p.kind == Prop.Crate)
             {
-                var point = filter.transform.TransformPoint(points[indices[i]]) - center;
-                int slot = (point.x < -.17f ? 0 : point.x > .17f ? 2 : 1) + (point.y < 0 ? 0 : 3);
-                for (int k = 0; k < 3; k++) chunks[slot].Add(indices[i + k]);
+                kicks[p] = Time.time;
+                var tint = new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor", Color.Lerp(new Color(.73f, .63f, .53f), Color.white, (float)p.hp / p.max));
+                foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
+                    if (!r.transform.name.StartsWith("Impact scar")) r.SetPropertyBlock(tint);
             }
-            for (int i = 0; i < 6; i++)
-            {
-                if (chunks[i].Count == 0) continue;
-                var piece = Object.Instantiate(mesh);
-                piece.SetTriangles(chunks[i], 0);
-                var pivot = new GameObject("Debris").transform;
-                pivot.SetParent(root, false);
-                pivot.position = center;
-                var fragment = new GameObject("Painted fragment").transform;
-                fragment.SetPositionAndRotation(filter.transform.position, filter.transform.rotation);
-                fragment.localScale = filter.transform.lossyScale;
-                fragment.SetParent(pivot, true);
-                fragment.gameObject.AddComponent<MeshFilter>().sharedMesh = piece;
-                fragment.gameObject.AddComponent<MeshRenderer>().sharedMaterial = filter.GetComponent<Renderer>().sharedMaterial;
-                var velocity = new Vector3((i % 3 - 1) * 1.8f, 1.65f + i * .39f, Mathf.Sin(i * 3.7f) * 1.8f);
-                debris.Add((pivot, piece, center, velocity, Time.time));
-            }
+            breakage.Mark(p, t, point);
         }
         public void Collect(float x)
         {
@@ -139,17 +118,19 @@ namespace Cay
         }
         public void Tick()
         {
-            for (int i = debris.Count - 1; i >= 0; i--)
+            breakage?.Tick(Time.deltaTime);
+            foreach (var pair in blocks)
             {
-                var d = debris[i];
-                float age = Time.time - d.start;
-                d.part.position = d.origin + d.velocity * age - Vector3.up * (7 * age * age);
-                d.part.localScale = Vector3.one * Mathf.Clamp01(1 - age * 1.32f);
-                d.part.Rotate(230 * Time.deltaTime, 90 * Time.deltaTime, 25 * Time.deltaTime);
-                if (age < .77f) continue;
-                Object.Destroy(d.mesh);
-                Object.Destroy(d.part.gameObject);
-                debris.RemoveAt(i);
+                var p = pair.Key;
+                var t = pair.Value;
+                if (p.kind == Prop.Wall && t.position.y != p.bottom)
+                    t.position = new Vector3(p.x, p.bottom, t.position.z);
+                if (kicks.TryGetValue(p, out var start))
+                {
+                    float u = Mathf.Clamp01((Time.time - start) * 5);
+                    t.rotation = Quaternion.Euler(0, p.home ? 180 : 0, 2.4f * Mathf.Sin(u * 7) * (1 - u));
+                    if (u >= 1) kicks.Remove(p);
+                }
             }
             foreach (var pair in cash)
             {
@@ -165,7 +146,7 @@ namespace Cay
         }
         public void Dispose()
         {
-            foreach (var d in debris) Object.Destroy(d.mesh);
+            breakage?.Dispose();
             foreach (var m in root.GetComponentsInChildren<MeshFilter>()) if (m.name == "Lagoon" || m.name == "Sand spit") Object.Destroy(m.sharedMesh);
             root.gameObject.SetActive(false); Object.Destroy(root.gameObject);
         }

@@ -71,10 +71,31 @@ namespace Cay
             Log("PASS " + wins + " victories and " + losses + " zero-shot defeats across all contracts");
             var d = new Duel(b, new Profile(), 0, 19);
             while (d.phase != Phase.Attack) d.Tick(.1f, 0);
-            var wall = d.props.First(x => !x.home && x.kind == Prop.Wall);
-            var point = new Vector2(wall.x, .6f);
-            for (int i = 0; i < 2; i++) { d.Shoot(point); d.Tick(.45f, 0); }
-            Check(!wall.Contains(point) && wall.hp == 0, "destroy");
+            var point = new Vector2(-1.425f, .61f);
+            var wall = d.props.First(x => !x.home && x.Contains(point));
+            Check(d.props.Count(x => x.kind == Prop.Wall && x.home) == 13 && d.props.Count(x => x.kind == Prop.Wall && !x.home) == 13, "both walls");
+            d.Shoot(point); d.Tick(.45f, 0);
+            Check(wall.hp > 0 && wall.hp < wall.max && wall.Contains(point), "fracture");
+            d.Shoot(point); d.Tick(.45f, 0);
+            Check(!d.props.Any(x => !x.home && x.Contains(point)) && wall.hp == 0, "gap");
+            var neighbor = point + Vector2.right * wall.width;
+            d.enemy.x = neighbor.x;
+            d.Shoot(neighbor); d.Tick(.45f, 0);
+            Check(d.enemy.health == d.enemy.max, "adjacent cover");
+            d.enemy.x = point.x;
+            d.Shoot(point); d.Tick(.45f, 0);
+            Check(d.enemy.health < d.enemy.max, "through gap");
+            Log("PASS both walls, fracture, open gap, adjacent cover and shot through gap");
+            d = new Duel(b, new Profile(), 0, 19);
+            while (d.phase != Phase.Attack) d.Tick(.1f, 0);
+            var foot = new Vector2(-2.095f, .14f);
+            var ledge = d.props.First(x => !x.home && x.Contains(new Vector2(-1.76f, .35f)));
+            foreach (float x in new[] { foot.x, -1.425f })
+                for (int i = 0; i < 2; i++) { Check(d.Shoot(new Vector2(x, foot.y)), "foundation"); d.Tick(.45f, 0); }
+            Check(ledge.bottom == 0 && ledge.Contains(foot + Vector2.right * .33f), "settling");
+            Log("PASS unsupported course settles and blocks its new location");
+            d = new Duel(b, new Profile(), 0, 19);
+            while (d.phase != Phase.Attack) d.Tick(.1f, 0);
             var barrel = d.props.First(x => !x.home && x.kind == Prop.Barrel); d.enemy.x = barrel.x + .5f;
             d.Shoot(new Vector2(barrel.x, .6f));
             Check(d.enemy.max - d.enemy.health == Duel.Splash(b.blastDamage, .5f, b.blastRadius), "blast once"); Log("PASS cover removal and single barrel event");
@@ -97,15 +118,19 @@ namespace Cay
             void Tap(float x, float y) { g.Press(123, new Vector2(x, y)); g.Release(123, new Vector2(x, y)); }
             yield return Wait(.68f); Shot("Home");
             var touch = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>();
-            var contact = new UnityEngine.InputSystem.LowLevel.TouchState {
-                touchId=813,phase=UnityEngine.InputSystem.TouchPhase.Began,position=new Vector2(82,377)
+            var contact = new UnityEngine.InputSystem.LowLevel.TouchState
+            {
+                touchId = 813,
+                phase = UnityEngine.InputSystem.TouchPhase.Began,
+                position = new Vector2(82, 377)
             };
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(touch, contact);
-            contact.phase=UnityEngine.InputSystem.TouchPhase.Ended;
+            contact.phase = UnityEngine.InputSystem.TouchPhase.Ended;
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(touch, contact);
+            for (int i = 0; i < 12 && g.page == Page.Home; i++) yield return null;
             yield return Wait(.56f);
             UnityEngine.InputSystem.InputSystem.RemoveDevice(touch);
-            Check(g.page==Page.Crew,"same-frame tap");
+            Check(g.page == Page.Crew, "same-frame tap");
             Log("PASS same-frame input system tap");
             Shot("Crew");
             Tap(326, 557); yield return Wait(.45f); Shot("Viper");
@@ -122,14 +147,30 @@ namespace Cay
             for (int k = 0; k < 50 && g.duel.phase == Phase.Intro; k++) yield return Wait(.1f);
             Shot("Ready"); Tap(140, 418); yield return Wait(.26f); Shot("Scope");
             g.Press(1, new Vector2(120, 510));
-            g.Drag(1, new Vector2(12, 557));
+            g.Drag(1, new Vector2(34, 555));
+            yield return Wait(.1f); Shot("Wall");
             for (int i = 0; i < 3; i++)
             {
-                Tap(295, 713); yield return Wait(.45f);
+                Tap(295, 713); yield return Wait(.12f); Shot(i == 0 ? "Crack" : i == 1 ? "Rubble" : "Impacts"); yield return Wait(.34f); if (i == 0) Shot("Fracture");
             }
             Log("Shots " + g.duel.shots + " health " + g.duel.enemy.health);
             Check(g.duel.shots == 3 && g.scoped, "continuous fire");
-            g.Release(1, new Vector2(12, 557)); Shot("Impacts");
+            g.Drag(1, new Vector2(259, 555)); yield return Wait(.1f);
+            for (int i = 0; i < 3; i++)
+            {
+                Tap(295, 713); yield return Wait(.12f); Shot("Wood" + i); yield return Wait(.34f); Shot("Boards" + i);
+            }
+            Check(g.duel.shots == 6 && g.scoped, "continuous wood fire");
+            Check(g.duel.props.First(x => !x.home && x.kind == Prop.Crate).hp == 0, "wood collapse");
+            g.Drag(1, new Vector2(-84, 555)); yield return Wait(.12f);
+            Tap(295, 713); yield return Wait(.13f); Shot("Barrel");
+            Check(g.duel.shots == 7 && g.scoped && g.duel.gun.reload == 0, "seven shots");
+            yield return Wait(.42f); Shot("Smoke");
+            g.Release(1, new Vector2(-84, 555));
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                foreach (var m in r.sharedMaterials)
+                    Check(m && m.shader && m.shader.isSupported && !m.shader.name.Contains("ErrorShader"), "material " + r.name);
+            Log("PASS seven consecutive scoped shots, crate collapse, barrel and active renderer materials");
             for (int k = 0; k < 80 && g.duel.phase == Phase.Attack; k++) yield return Wait(.1f);
             yield return Wait(.55f); Shot("Hide");
             g.Press(55, new Vector2(287, 714)); yield return Wait(.46f); g.Release(55, new Vector2(287, 714));

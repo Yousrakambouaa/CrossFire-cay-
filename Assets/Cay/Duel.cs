@@ -10,9 +10,10 @@ namespace Cay
     {
         public Prop kind;
         public bool home;
-        public float x, width, height;
+        public float x, width, height, bottom, fallSpeed;
+        public float Top => bottom + height;
         public int hp, max;
-        public bool Contains(Vector2 p) => hp > 0 && Mathf.Abs(x - p.x) <= width * .5f && p.y >= 0 && p.y <= height;
+        public bool Contains(Vector2 p) => hp > 0 && Mathf.Abs(x - p.x) <= width * .5f && p.y >= bottom && p.y < Top;
         public Barrier(Prop type, bool near, float pos, float w, float h, int life)
         {
             kind = type; home = near; x = pos; width = w; height = h; hp = max = life;
@@ -76,6 +77,7 @@ namespace Cay
         public Action<bool, Vector2, Hit, int, Barrier> impact;
         public Action<int, float> pickup;
         public Action<bool> fire;
+        public Action<Barrier, Vector2> splashImpact;
         readonly System.Random random;
         readonly CayBook book;
         readonly int power;
@@ -92,14 +94,45 @@ namespace Cay
                 bool home = i == 0;
                 int sign = (home ? -1 : 1) * (level.layout == 1 ? -1 : 1);
                 void Add(Prop type, float x, float w, float h, int hp) => props.Add(new Barrier(type, home, x * sign, w, h, hp));
-                Add(Prop.Wall, -1.45f, 1.7f, level.layout == 2 ? 1.46f : 1.23f, data.concrete);
+                Wall(home, -1.425f * sign, level.layout == 2 ? .56f : .67f, level.layout == 2 ? 7 : 5);
                 Add(Prop.Crate, 1.28f, 1.33f, 1.02f, data.wood);
                 Add(Prop.Barrel, -2.84f, .78f, 1.15f, 1);
-                if (level.layout > 0) Add(level.layout == 1 ? Prop.Crate : Prop.Wall, 2.75f, 1.38f, 1.4f, data.concrete);
+                if (level.layout == 1) Add(Prop.Crate, 2.75f, 1.38f, 1.4f, data.wood);
+                if (level.layout == 2) Wall(home, 2.75f * sign, .51f, 7);
                 if (level.layout == 2) Add(Prop.Crate, 0, 1.13f, .74f, data.wood);
             }
             pickups.AddRange(new[] { -2.45f, -.95f, 1.32f, 2.82f });
             Switch(Phase.Intro);
+        }
+        void Wall(bool home, float center, float size, int courses)
+        {
+            float rise = size * .369f;
+            for (int row = 0; row < courses; row++)
+            {
+                int count = 3 - row % 2;
+                for (int col = 0; col < count; col++)
+                    props.Add(new Barrier(Prop.Wall, home, center + (col - (count - 1) * .5f) * size, size, rise, book.concrete) { bottom = row * rise });
+            }
+        }
+        bool settling;
+        // Resolve bottom-up. A half-block overlap supports a staggered course.
+        void Settle(float dt)
+        {
+            settling = false;
+            foreach (var b in props)
+            {
+                if (b.kind != Prop.Wall || b.hp <= 0 || b.bottom <= 0) continue;
+                float floor = 0;
+                foreach (var s in props)
+                    if (s.home == b.home && s.kind == Prop.Wall && s.hp > 0 && s.bottom < b.bottom - .001f
+                        && Mathf.Abs(s.x - b.x) < (s.width + b.width) * .49f)
+                        floor = Mathf.Max(floor, s.Top);
+                if (b.bottom <= floor + .0001f) { b.fallSpeed = 0; continue; }
+                b.fallSpeed += 14 * dt;
+                b.bottom = Mathf.Max(floor, b.bottom - b.fallSpeed * dt);
+                if (b.bottom > floor) settling = true;
+                else b.fallSpeed = 0;
+            }
         }
         void Switch(Phase next)
         {
@@ -119,6 +152,7 @@ namespace Cay
         {
             left = Mathf.Max(0, left - dt);
             if (phase == Phase.Finish) return;
+            if (settling) Settle(dt);
             gun.Tick(dt);
             if (phase == Phase.Attack) Evade(dt);
             if (phase == Phase.Hide || phase == Phase.Defense)
@@ -153,7 +187,7 @@ namespace Cay
                 foreach (var b in props)
                 {
                     if (b.home || b.hp <= 0 || b.kind == Prop.Barrel || Mathf.Abs(b.x - enemy.x) < .48f) continue;
-                    float v = Roll() + b.height - .14f * Mathf.Abs(b.x - enemy.x);
+                    float v = Roll() + b.Top - .14f * Mathf.Abs(b.x - enemy.x);
                     if (v > score) { score = v; best = b; }
                 }
                 destination = best != null && Roll() < .77f ? best.x : Roll() * 5.8f - 2.9f;
@@ -179,14 +213,18 @@ namespace Cay
             foreach (var b in props) if (b.home == home && b.Contains(aim)) { block = b; break; }
             if (block != null)
             {
-                block.hp = Mathf.Max(0, block.hp - strength); hit = Hit.Cover;
+                // Even a max-rank rifle must fracture fresh cover before removing it.
+                int minimum = block.kind != Prop.Barrel && block.hp == block.max ? 1 : 0;
+                block.hp = Mathf.Max(minimum, block.hp - strength); hit = Hit.Cover;
+                if (block.hp == 0) settling = true;
                 if (block.kind == Prop.Barrel)
                 {
                     hit = Hit.Blast; strength = Splash(book.blastDamage, Mathf.Abs(victim.x - block.x), book.blastRadius);
                     foreach (var b in props) if (b.home == home && b.hp > 0)
                         {
-                            int splash = Splash(book.blastDamage, Mathf.Abs(b.x - block.x), book.blastRadius);
-                            if (splash > 0) { b.hp = Mathf.Max(0, b.hp - splash); impact?.Invoke(home, new Vector2(b.x, .6f), Hit.Cover, 0, b); }
+                            var center = new Vector2(b.x, b.bottom + b.height * .5f);
+                            int splash = Splash(book.blastDamage, Vector2.Distance(center, new Vector2(block.x, .58f)), book.blastRadius);
+                            if (splash > 0) { b.hp = Mathf.Max(0, b.hp - splash); splashImpact?.Invoke(b, center); }
                         }
                 }
             }
