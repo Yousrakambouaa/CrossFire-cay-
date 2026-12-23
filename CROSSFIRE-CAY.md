@@ -2,7 +2,7 @@
 
 ## Play
 
-Open this directory in Unity 6000.3.24f1. Open [Crossfire Cay](Assets/Cay/Crossfire%20Cay.unity) and press Play. The camera, lighting, and game entry point are serialized in the scene. The menu and arena are built when the game runs. Use a portrait Game view such as 450 × 900.
+Open this directory in Unity 6000.3.24f1. Open [Crossfire Cay](Assets/Cay/Crossfire%20Cay.unity) and press Play. The camera, lighting, and game entry point are serialized in the scene. The menu and arena are built when the game runs. Try 450 × 900 and 900 × 450 in Game view. Resize during a match to switch layouts. On mobile, **Settings → Orientation** cycles through Auto, Portrait and Landscape. The selection is saved locally. Auto supports upright portrait and both landscape directions.
 
 The Android development build writes `Builds/CrossfireCay.apk` locally. It targets ARM64, OpenGL ES 3 and Android 8.0 or later. The package identifier is `com.crossfirecay.palmpoint`. The game is single-player and runs offline. No external purchases or advertising are included.
 
@@ -11,7 +11,7 @@ The Android development build writes `Builds/CrossfireCay.apk` locally. It targe
 | Attack | Tap to scope, drag to adjust aim. Tap again or press FIRE repeatedly. Hold the aim contact and use a second finger on FIRE. | Space to scope, WASD or arrows to aim, Space to shoot |
 | Unscope | Release and stop tapping, or right-click. Settings can keep the scope open. | Esc |
 | Hide and dodge | Drag sideways or hold LEFT or RIGHT. Move after the yellow sight locks red. Collect cash by crossing it. | A and D or left and right |
-| Pause | Press the top center button. | Esc while unscoped |
+| Pause | Press pause between the health bars in portrait or beside the opponent's health in landscape. | Esc while unscoped |
 
 The first long press also fires on release. Reloading starts only when the magazine empties. Ammunition carries between attack phases. The first contract allows seven seconds per offensive phase. Stay behind cover for defense, or evade once the enemy stops tracking. Barrel splash follows horizontal distance along the fighter's lane.
 

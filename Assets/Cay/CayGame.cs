@@ -38,7 +38,86 @@ namespace Cay
         {
             cam = Camera.main; p = Profile.Read(); mission = p.stage - 1;
             fx = new Feedback(book, p, NewBus()); u = new InkUI(book, cam);
-            Quality(); Home();
+            ApplyOrientation(); Quality(); Home();
+        }
+#if UNITY_ANDROID && !UNITY_EDITOR
+        Accelerometer rotationSensor;
+        bool enabledSensor, naturalLandscape;
+        ScreenOrientation pendingRotation;
+        float stableSince;
+
+        void TrackRotation()
+        {
+            if (p.orientation != 0 || rotationSensor == null || !rotationSensor.enabled) return;
+            // Raw Android coordinates stay in the device's natural frame even after a turn.
+            Vector3 g = rotationSensor.acceleration.ReadUnprocessedValue();
+            if (naturalLandscape) g = new Vector3(g.y, -g.x, g.z);
+            float x = Mathf.Abs(g.x), y = Mathf.Abs(g.y);
+            // Reject shakes, a flat device and ambiguous diagonal poses.
+            if (g.sqrMagnitude < 48 || g.sqrMagnitude > 169 || Mathf.Max(x, y) < 5 ||
+                Mathf.Abs(x - y) < 1.6f || (y > x && g.y < 0))
+            {
+                pendingRotation = default;
+                return;
+            }
+            var target = y > x ? ScreenOrientation.Portrait :
+                g.x > 0 ? ScreenOrientation.LandscapeLeft : ScreenOrientation.LandscapeRight;
+            if (pendingRotation != target)
+            {
+                pendingRotation = target;
+                stableSince = Time.unscaledTime;
+            }
+            else if (Time.unscaledTime - stableSince >= .2f && Screen.orientation != target)
+            {
+                Screen.orientation = target;
+                stableSince = Time.unscaledTime;
+            }
+        }
+
+        void ReleaseRotationSensor()
+        {
+            if (enabledSensor && rotationSensor != null && rotationSensor.added)
+                InputSystem.DisableDevice(rotationSensor);
+        }
+#endif
+        void ApplyOrientation()
+        {
+#if !UNITY_EDITOR && (UNITY_ANDROID || UNITY_IOS)
+#if UNITY_ANDROID
+            // GameActivity can retain its initial orientation after AutoRotation is requested.
+            pendingRotation = default;
+            if (rotationSensor == null && Accelerometer.current != null)
+            {
+                rotationSensor = Accelerometer.current;
+                using var manager = UnityEngine.Android.AndroidApplication.currentActivity.Call<AndroidJavaObject>("getWindowManager");
+                using var display = manager.Call<AndroidJavaObject>("getDefaultDisplay");
+                bool quarterTurn = (display.Call<int>("getRotation") & 1) != 0;
+                naturalLandscape = (Screen.width > Screen.height) != quarterTurn;
+            }
+            if (rotationSensor != null)
+            {
+                if (p.orientation == 0 && !rotationSensor.enabled)
+                {
+                    InputSystem.EnableDevice(rotationSensor);
+                    enabledSensor = true;
+                }
+                else if (p.orientation != 0 && enabledSensor)
+                {
+                    InputSystem.DisableDevice(rotationSensor);
+                    enabledSensor = false;
+                }
+            }
+#endif
+            Screen.autorotateToPortrait=true;
+            Screen.autorotateToLandscapeLeft=true;
+            Screen.autorotateToLandscapeRight=true;
+            Screen.autorotateToPortraitUpsideDown=false;
+            Screen.orientation=p.orientation switch{
+                1=>ScreenOrientation.Portrait,
+                2=>Screen.orientation==ScreenOrientation.LandscapeRight?ScreenOrientation.LandscapeRight:ScreenOrientation.LandscapeLeft,
+                _=>ScreenOrientation.AutoRotation
+            };
+#endif
         }
         void Quality()
         {
@@ -47,7 +126,13 @@ namespace Cay
             var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (asset) { asset.renderScale = p.high ? 1 : .75f; asset.shadowDistance = p.high ? 36 : 15; }
         }
-        void OnDestroy() { Time.timeScale = 1; if (aperture) Destroy(aperture); if (glow) Destroy(glow); }
+        void OnDestroy()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            ReleaseRotationSensor();
+#endif
+            Time.timeScale = 1; if (aperture) Destroy(aperture); if (glow) Destroy(glow);
+        }
         void OnApplicationPause(bool paused)
         {
             if (paused && page == Page.Match && duel.phase != Phase.Finish) Go(Page.Pause);
@@ -85,6 +170,7 @@ namespace Cay
             preview?.Close();
             preview = null;
             u.Clear();
+            if (u.Wide && WidePage()) return;
             switch (page)
             {
                 case Page.Home: Landing(); break;
@@ -194,15 +280,25 @@ namespace Cay
             island.chest.rotation = Quaternion.Euler(0, 163 + Mathf.Sin(t * 36) * 5 * Mathf.Clamp01(1 - t), 0);
             island.hinge.localRotation = Quaternion.Euler(-103 * opening, 0, 0);
             island.chest.position = Vector3.up * (Mathf.Sin(opening * Mathf.PI) * .19f);
-            cam.fieldOfView = 42; cam.transform.position = new Vector3(0, 1.88f, -4.9f + .65f * Mathf.Clamp01(t));
-            cam.transform.LookAt(Vector3.up * .93f);
+            cam.fieldOfView = u.Wide ? 36 : 42; cam.transform.position = new Vector3(0, 1.88f, -4.9f + .65f * Mathf.Clamp01(t));
+            cam.transform.LookAt(new Vector3(u.Wide && revealed ? .91f : 0, .93f, 0));
             if (!revealed && t >= 1.12f) Reveal();
             if (revealed) counter.text = "+$" + Mathf.RoundToInt(coins * Mathf.Clamp01((t - 1) * 3));
         }
         void Update()
         {
             float dt = Time.deltaTime;
-            if (u.Layout(cam)) { CancelPress(); Draw(); }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            TrackRotation();
+#endif
+            if (u.Layout(cam))
+            {
+                // A resize is not navigation. Keep the duel, pointer ownership and reward timeline.
+                if (held != null) CancelPress();
+                else if (pointer >= 0) rebase = true;
+                Draw();
+                if (page == Page.Results || page == Page.Pause) CameraStep(0);
+            }
             age += Time.unscaledDeltaTime; u.Animate(age); fx.Tick();
             ReadInput();
             if (page != Page.Match && island != null) island.Tick();
@@ -242,13 +338,19 @@ namespace Cay
             float intro = phase == Phase.Intro ? Mathf.SmoothStep(0, 1, duel.left / 2.1f) : 0;
             var pos = new Vector3(viewX + (dodge ? 0 : .55f), dodge ? 3.15f : 2.1f, -4.45f) + intro * new Vector3(-1, 1.8f, -2);
             var focus = new Vector3(viewX * .88f, dodge ? .92f : 1.36f, 2.9f);
-            float fov = dodge ? 56 : 49;
+            float fov = u.Wide ? (dodge ? 44 : 39) : dodge ? 56 : 49;
             if (phase == Phase.Finish)
             {
                 float u = Mathf.SmoothStep(0, 1, (2.25f - duel.left) * .82f);
                 float angle = Mathf.Lerp(-12, 164, u) * Mathf.Deg2Rad * (x > 1 ? -1 : 1);
                 pos = new Vector3(x + Mathf.Sin(angle) * 3.45f, 1.46f + Mathf.SmoothStep(0, duel.Won ? .85f : 1.5f, u), -Mathf.Cos(angle) * 3.45f);
-                focus = new Vector3(x, duel.Won ? 1.18f : .46f, 0); fov = 46;
+                focus = new Vector3(x, duel.Won ? 1.18f : .46f, 0); fov = this.u.Wide ? 42 : 46;
+                if (this.u.Wide)
+                {
+                    // Reserve room for the result card during the final part of the orbit.
+                    var right = Vector3.Cross(Vector3.up, focus - pos).normalized;
+                    focus += right * (u * Mathf.Clamp((this.u.screenCenter.x - W + 440) / H, .05f, .3f) * 2.8f);
+                }
             }
             var scopePos = new Vector3(aim.x, aim.y + kick, Duel.Distance - 7.35f);
             kick = Mathf.MoveTowards(kick, 0, dt * .69f);
@@ -258,9 +360,9 @@ namespace Cay
             // Pass over the near course during the short scope transition.
             if (phase == Phase.Attack && zoom > .01f && zoom < 1) goal.y += Mathf.SmoothStep(0, .93f, Mathf.Clamp01(1 - Mathf.Abs(goal.z - .88f) / 4));
             if (p.shake && shake > 0) goal += Random.insideUnitSphere * shake * .23f;
-            float smooth = phase == Phase.Intro && duel.left > 2.04f || zoom > .025f ? 1 : 1 - Mathf.Exp(-11 * dt);
+            float smooth = dt == 0 || phase == Phase.Intro && duel.left > 2.04f || zoom > .025f ? 1 : 1 - Mathf.Exp(-11 * dt);
             t.position = Vector3.Lerp(t.position, goal, smooth); t.rotation = Quaternion.Slerp(t.rotation, rotation, smooth);
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Lerp(fov, 44, zoom), smooth);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Lerp(fov, ScopeFov, zoom), smooth);
         }
     }
 }

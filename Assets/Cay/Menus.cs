@@ -26,8 +26,8 @@ namespace Cay
             float bottom = H - 216;
             u.Button("CREW", 73, bottom - 119, 118, 46, () => { agent = p.actor; Go(Page.Crew); }, 1, 16, "Badge1");
             u.Button("x " + p.chests, 73, bottom - 61, 118, 48, p.chests > 0 ? OpenChest : null, 1, 19, "Gear7");
-            u.Box(200, H - 107, 400, 214, new Color(.026f, .06f, .1f, .94f));
-            u.Box(200, bottom, 400, 4, Gold);
+            u.Box(u.screenCenter.x, H - 107 + Mathf.Max(0, u.extent.y - H), u.extent.x, 214 + Mathf.Max(0, u.extent.y - H) * 2, new Color(.026f, .06f, .1f, .94f));
+            u.Box(u.screenCenter.x, bottom, u.extent.x, 4, Gold);
             u.Label("CONTRACT  " + (mission + 1).ToString("00") + "    /    06", 111, bottom + 25, 178, 23, 13, Mint);
             u.Label(book.missions[mission].title.ToUpperInvariant(), 127, bottom + 51, 228, 30, 22, White, true);
             u.Button("CAMPAIGN", 312, bottom + 38, 145, 43, () => Go(Page.Campaign), 1, 16);
@@ -57,18 +57,31 @@ namespace Cay
         }
         void Gear(bool shop)
         {
-            Header(shop ? "FIELD STORE" : "ARMORY");
+            float y;
+            u.Flood(Ink);
+            float top = 64, end = H - (shop ? 196 : 241);
+            var art = book.Pic("BackdropShop");
+            float artHeight = Mathf.Min(u.extent.x * art.height / art.width, end - top - 197);
+            float sceneY = top + artHeight * .5f;
+            u.ShopScene(sceneY, artHeight);
+            u.Box(u.screenCenter.x, top / 2 - 60, u.extent.x, top + 120, Ink);
+            u.Box(u.screenCenter.x, top + artHeight + H * .5f, u.extent.x, H, Ink);
+            u.Wallet(p.cash); u.Button("", 355, 32, 54, 47, Back, 4, 18, "Icon8");
+            u.Label(shop ? "FIELD STORE" : "ARMORY", 235, 32, 163, 42, 24, Gold, true, true);
+            float row = top + artHeight + 37;
+
+
             int count = shop ? 6 : 5;
             for (int i = 0; i < count; i++)
             {
                 int id = i; float x = 200 + (i - (count - 1) * .5f) * 360 / count;
-                u.Button("", x, 176, 344 / count, 62, () => { item = id; Go(page); }, i == item ? 3 : 1);
-                u.Art("Gear" + (i == 5 ? 7 : i), x, 176, 300 / count, 45);
-                if (i < 5 && p.Worn(i)) u.Art("Badge8", x + 17, 194, 20, 20);
+                u.Button("", x, row, 344 / count, 62, () => { item = id; Go(page); }, i == item ? 3 : 1);
+                u.Art("Gear" + (i == 5 ? 7 : i), x, row, 300 / count, 45);
+                if (i < 5 && p.Worn(i)) u.Art("Badge8", x + 17, row + 18, 20, 20);
             }
-            float y = 236 + (H - 690) * .35f;
-            u.Panel(y + 94, 221); var it = book.items[item];
-            preview = new Inspection(book, p, u, item, y + 47, false);
+            var it = book.items[item];
+            preview = new Inspection(book, p, u, item, sceneY, false, 200, 340, Mathf.Min(155, artHeight - 18), true);
+            y = row - 49 + Mathf.Max(0, end - top - artHeight - 197) * .42f;
             u.Label(it.title.ToUpperInvariant(), 200, y + 122, 340, 32, 27, Gold, true);
             if (item == 5)
             {
@@ -125,16 +138,21 @@ namespace Cay
             bool crew = offer >= 6;
             string name = crew ? book.names[agent] : book.items[item].title;
             int price = crew ? book.prices[agent] : book.items[item].cost;
-            Header("CONFIRM"); u.Panel(u.mid, 282);
+            Header("CONFIRM"); u.Panel(u.mid - 26, 242);
             u.Art(crew ? "Badge1" : "Gear" + (item == 5 ? 7 : item), 200, u.mid - 70, 151, 115);
             u.Label(name, 200, u.mid + 14, 345, 37, 28, Gold, true);
             u.Label("$" + p.cash + "    >    $" + (p.cash - price), 200, u.mid + 65, 325, 36, 22, Mint);
-            u.Button("BUY FOR $" + price, 200, H - 146, 325, 59, () =>
+            u.Button("BUY FOR $" + price, 200, H - 146, 325, 59, BuyOffer);
+            u.Button("CANCEL", 200, H - 71, 325, 54, Back, 1);
+        }
+        void BuyOffer()
+        {
+            bool crew = offer >= 6;
+            int price = crew ? book.prices[agent] : book.items[item].cost;
             {
                 if (crew && p.cash >= price && (p.roster & (1 << agent)) == 0) { p.cash -= price; p.roster |= 1 << agent; p.actor = agent; p.Save(); }
                 if (!crew) p.Buy(book, item); fx.Tap(true); Go(crew ? Page.Crew : Page.Store);
-            });
-            u.Button("CANCEL", 200, H - 71, 325, 54, Back, 1);
+            }
         }
         void Settings()
         {
@@ -155,6 +173,7 @@ namespace Cay
             Option("HAPTICS " + (p.haptic ? "ON" : "OFF"), 293, 437, p.haptic, () => p.haptic = !p.haptic);
             Option(p.high ? "QUALITY   60" : "ECO   30", 107, 505, p.high, () => p.high = !p.high);
             Option(p.sticky ? "STAY SCOPED" : "AUTO ZOOM OUT", 293, 505, p.sticky, () => p.sticky = !p.sticky);
+            OrientationOption(200, 568, 360);
             if (fromSettings == Page.Home) u.Button("RESET PROGRESS", 200, H - 70, 260, 49, () => Go(Page.Reset), 4, 16);
         }
         void ResetPanel()
@@ -162,7 +181,11 @@ namespace Cay
             Header("START OVER?");
             u.Label("Erase all local progress and purchases?", 200, u.mid - 62, 360, 44, 18, White);
             u.Button("KEEP MY SAVE", 200, u.mid + 13, 326, 58, Back);
-            u.Button("ERASE SAVE", 200, u.mid + 90, 326, 53, () => { p = new Profile { sandbox = p.sandbox }; p.Save(); mission = 0; fx = new Feedback(book, p, NewBus()); Quality(); Home(); }, 4);
+            u.Button("ERASE SAVE", 200, u.mid + 90, 326, 53, EraseSave, 4);
+        }
+        void EraseSave()
+        {
+            p = new Profile { sandbox = p.sandbox }; p.Save(); mission = 0; fx = new Feedback(book, p, NewBus()); ApplyOrientation(); Quality(); Home();
         }
     }
 }

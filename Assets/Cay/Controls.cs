@@ -6,6 +6,7 @@ namespace Cay
 {
     public partial class CayGame
     {
+        bool rebase;
         void OnEnable() => EnhancedTouchSupport.Enable();
         void OnDisable()
         {
@@ -67,26 +68,27 @@ namespace Cay
         }
         public void Press(int id, Vector2 at)
         {
-            if (at.x < 0 || at.x > 400 || at.y < 0 || at.y > H) return;
-            if (page == Page.Match && scoped && at.y > H - 140 && at.x > 192 && trigger < 0)
+            if (Mathf.Abs(at.x - u.Center) > u.frame.width / (2 * u.scale) || at.y < 0 || at.y > H) return;
+            if (page == Page.Match && scoped && FireArea.Contains(at) && trigger < 0)
             {
                 trigger = id; Shoot(); return;
             }
             if (pointer >= 0) return;
-            pointer = id; last = start = at; held = u.Find(at); distance = downTime = 0; downTime = Time.unscaledTime; entering = false;
+            pointer = id; rebase = false; last = start = at; held = u.Find(at); distance = downTime = 0; downTime = Time.unscaledTime; entering = false;
             if (held != null) { held.down = true; return; }
             if (page != Page.Match) return;
             if (duel.phase == Phase.Attack && !scoped) { Scope(); entering = true; }
-            else if (duel.phase == Phase.Hide || duel.phase == Phase.Defense) move = at.y > H - 150 ? (at.x > 200 ? 1 : -1) : 0;
+            else if (duel.phase == Phase.Hide || duel.phase == Phase.Defense) move = at.y > H - (u.Wide ? 92 : 150) ? (at.x > u.Center ? 1 : -1) : 0;
         }
         public void Drag(int id, Vector2 at)
         {
             if (id != pointer) return;
-            Vector2 delta = at - last; distance += delta.magnitude; last = at;
+            if (rebase) { rebase = false; start = last = at; if (!scoped) distance = 0; return; }
+            Vector2 delta = (at - last) * u.shortScale; distance += delta.magnitude; last = at;
             if (held != null) { held.down = held.bounds.Contains(at); return; }
             if (page != Page.Match) return;
             if (scoped) Aim(new Vector2(delta.x, -delta.y) * .012f);
-            else if (distance > 5) move = Mathf.Clamp((at.x - start.x) / 42, -1, 1);
+            else if (distance > 5) move = Mathf.Clamp((at.x - start.x) * u.shortScale / 42, -1, 1);
         }
         public void Release(int id, Vector2 at)
         {

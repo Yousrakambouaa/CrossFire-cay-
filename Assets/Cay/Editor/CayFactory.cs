@@ -141,7 +141,9 @@ namespace Cay
             t.GetField("book").SetValue(game, Load<CayBook>(Gen + "Field Guide.asset"));
             EditorSceneManager.SaveScene(scene, Stage);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Stage, true) };
-            PlayerSettings.productName = "Crossfire Cay"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.productName = "Crossfire Cay"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.Android.autoRotationBehavior = AndroidAutoRotationBehavior.Sensor;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.defaultScreenWidth = 450; PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.crossfirecay.palmpoint");
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;

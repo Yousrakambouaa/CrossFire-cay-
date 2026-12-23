@@ -105,7 +105,7 @@ namespace Cay
             Application.runInBackground = true;
             var cam = Camera.main;
             Log("Play " + EditorUserBuildSettings.activeBuildTarget);
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new Profile()), g.p); g.p.sandbox = true;
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new Profile()), g.p); g.p.sandbox = true; g.mission = 0;
             var rt = new RenderTexture(450, 900, 24); cam.targetTexture = rt;
             WaitForSecondsRealtime Wait(float t) => new WaitForSecondsRealtime(t);
             void Shot(string name)

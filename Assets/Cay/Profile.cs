@@ -14,6 +14,7 @@ namespace Cay
     public class Profile
     {
         public int cash = 200, stage = 1, cleared, rifle, actor, roster = 1, chests = 1, opened, wins;
+        public int orientation; // 0 automatic, 1 portrait, 2 landscape
         public bool helmet, vest, shake = true, haptic = true, high = true, sticky;
         public float music = .46f, sfx = .8f, ui = .7f, aim = 1;
         public Stock[] bags = Enumerable.Range(0, 5).Select(i => new Stock()).ToArray();

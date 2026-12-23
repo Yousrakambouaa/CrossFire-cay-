@@ -14,6 +14,17 @@ namespace Cay
         readonly Func<int> width, height;
         readonly Func<Rect> safe;
         RectTransform page;
+        public float W { get; private set; }
+        public bool Wide { get; private set; }
+        public float Center => W * .5f;
+        public Vector2 screenCenter { get; private set; }
+        public Vector2 extent { get; private set; }
+        public float shortScale => 400f / Mathf.Min(frame.width, frame.height) * scale;
+        Vector2 offset;
+        Vector2Int dimensions;
+#if UNITY_EDITOR
+        public Rect? testSafeArea;
+#endif
         public float H { get; private set; }
         public float mid => H * .5f;
         public float scale { get; private set; }
@@ -40,25 +51,39 @@ namespace Cay
         public bool Layout(Camera cam)
         {
             var r = safe(); if (r.width <= 0 || r.height <= 0) r = new Rect(0, 0, width(), height());
-            float w = Mathf.Min(r.width, r.height * 400 / 690f); var newFrame = new Rect(r.center.x - w / 2, r.y, w, r.height);
-            if (frame == newFrame) return false;
-            frame = newFrame; scale = w / 400; H = frame.height / scale; canvas.scaleFactor = scale;
-            cam.rect = new Rect(frame.x / width(), frame.y / height(), frame.width / width(), frame.height / height());
+#if UNITY_EDITOR
+            if(testSafeArea.HasValue)r=testSafeArea.Value;
+#endif
+            var size = new Vector2Int(width(), height());
+            if (size.x < 1 || size.y < 1 || r.width < 1 || r.height < 1) return false;
+            if (frame == r && size == dimensions) return false;
+            dimensions = size; frame = r;
+            Wide = size.x > size.y;
+            scale = Wide ? Mathf.Min(r.width / 680, r.height / 400) : Mathf.Min(r.width / 400, r.height / 690);
+            W = Wide ? r.width / scale : 400;
+            H = r.height / scale;
+            extent = new Vector2(size.x, size.y) / scale;
+            offset = (r.center - new Vector2(size.x, size.y) * .5f) / scale;
+            screenCenter = new Vector2(Center - offset.x, mid + offset.y);
+            canvas.scaleFactor = scale;
+            cam.rect = new Rect(0, 0, 1, 1);
             return true;
         }
-        public Vector2 Point(Vector2 px) => new Vector2((px.x - frame.x) / scale, (frame.yMax - px.y) / scale);
+        public Vector2 Point(Vector2 px) => new Vector2((px.x - frame.center.x) / scale + Center, (frame.yMax - px.y) / scale);
+        public Vector2 Viewport(Vector3 v) => screenCenter + Vector2.Scale(new Vector2(v.x - .5f, .5f - v.y), extent);
+        public void Flood(Color color) => Box(screenCenter.x, screenCenter.y, extent.x, extent.y, color);
         public void Clear()
         {
             buttons.Clear();
             if (page) { page.gameObject.SetActive(false); Object.Destroy(page.gameObject); }
             page = new GameObject("Page", typeof(RectTransform)).GetComponent<RectTransform>();
             page.SetParent(baseLayer, false); page.anchorMin = page.anchorMax = page.pivot = new Vector2(.5f, .5f);
-            page.anchoredPosition = Vector2.zero; page.sizeDelta = new Vector2(400, H); page.localScale = Vector3.one;
+            page.anchoredPosition = offset; page.sizeDelta = new Vector2(W, H); page.localScale = Vector3.one;
         }
         public void Animate(float t)
         {
             if (!page) return;
-            page.anchoredPosition = new Vector2(0, -Mathf.Pow(Mathf.Clamp01(1 - t * 6), 3) * scale * 26);
+            page.anchoredPosition = offset;
             foreach (var a in buttons) a.rect.localScale = Vector3.Lerp(a.rect.localScale, Vector3.one * (a.down ? .92f : 1), Time.unscaledDeltaTime * 32);
         }
         public ActionZone Find(Vector2 v)
@@ -84,15 +109,30 @@ namespace Cay
         }
         public void Back(bool shop = false)
         {
-            float fill = H * 1.7768f;
-            Art(shop ? "BackdropShop" : "BackdropCay", shop ? 200 : 274 - fill * .222f, mid, fill, H, false);
-            if (shop) Box(200, mid, 400, H, new Color(.025f, .065f, .11f, .65f));
+            string id = shop ? "BackdropShop" : "BackdropCay";
+            var tex = b.Pic(id);
+            float aspect = (float)tex.width / tex.height;
+            float w = Mathf.Max(extent.x, extent.y * aspect), h = w / aspect;
+            float x = shop || Wide ? screenCenter.x : Mathf.Max(screenCenter.x + (extent.x - w) * .5f, 274 - w * .222f);
+            Art(id, x, screenCenter.y + (h - extent.y) * (shop ? .28f : .5f), w, h, false);
+            if (shop) Flood(new Color(.025f, .065f, .11f, .65f));
+        }
+        public void ShopScene(float y, float height)
+        {
+            var tex = b.Pic("BackdropShop");
+            float aspect = (float)tex.width / tex.height;
+            float w = Mathf.Max(extent.x, height * aspect);
+            Art("BackdropShop", screenCenter.x, y, w, w / aspect, false);
         }
         public Text Label(string text, float x, float y, float w, float h, int size, Color color, bool italic = false, bool edge = false, Transform parent = null)
         {
             var label = Node("Type", x, y, w, h, parent).gameObject.AddComponent<Text>();
             label.font = italic ? b.display : b.body; label.fontSize = size; label.text = text; label.color = color;
             label.alignment = TextAnchor.MiddleCenter; label.horizontalOverflow = HorizontalWrapMode.Overflow; label.verticalOverflow = VerticalWrapMode.Overflow;
+            if (text.Length > 0 && label.preferredWidth > w - 2)
+            {
+                label.fontSize = Mathf.Max(10, Mathf.FloorToInt(size * (w - 2) / label.preferredWidth));
+            }
             label.raycastTarget = false;
             if (edge) { var v = label.gameObject.AddComponent<Outline>(); v.effectColor = Ink; v.effectDistance = new Vector2(Mathf.Max(1, size * .055f), -Mathf.Max(1, size * .06f)); }
             return label;
@@ -108,10 +148,10 @@ namespace Cay
             else buttons.Add(new ActionZone { bounds = new Rect(x - w / 2, y - h / 2, w, h), rect = rt, act = act });
             return a;
         }
-        public void Panel(float y, float h, float w = 365)
+        public void Panel(float y, float h, float w = 365, float x = 200)
         {
-            Box(200, y + 3, w + 4, h + 4, new Color(.015f, .025f, .04f, .86f));
-            Box(200, y, w, h, new Color(.064f, .112f, .17f, .94f)); Box(200, y - h / 2, w, 3, Gold);
+            Box(x, y + 3, w + 4, h + 4, new Color(.015f, .025f, .04f, .86f));
+            Box(x, y, w, h, new Color(.064f, .112f, .17f, .94f)); Box(x, y - h / 2, w, 3, Gold);
         }
         public Text Wallet(int cash)
         {
