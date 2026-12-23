@@ -9,7 +9,7 @@ namespace Cay
     public class Barrier
     {
         public Prop kind;
-        public bool home;
+        public bool home, flank;
         public float x, width, height, bottom, fallSpeed;
         public float Top => bottom + height;
         public int hp, max;
@@ -100,6 +100,12 @@ namespace Cay
                 if (level.layout == 1) Add(Prop.Crate, 2.75f, 1.38f, 1.4f, data.wood);
                 if (level.layout == 2) Wall(home, 2.75f * sign, .51f, 7);
                 if (level.layout == 2) Add(Prop.Crate, 0, 1.13f, .74f, data.wood);
+                // The scenery stacks occupy the same firing plane as the other cover.
+                foreach (int side in new[] { -1, 1 })
+                {
+                    props.Add(new Barrier(Prop.Crate, home, side * 4.66f, 1.64f, 1.015f, data.wood) { flank = true });
+                    props.Add(new Barrier(Prop.Crate, home, side * 4.56f, .95f, .618f, data.wood) { bottom = 1.015f, flank = true });
+                }
             }
             pickups.AddRange(new[] { -2.45f, -.95f, 1.32f, 2.82f });
             Switch(Phase.Intro);
@@ -121,10 +127,10 @@ namespace Cay
             settling = false;
             foreach (var b in props)
             {
-                if (b.kind != Prop.Wall || b.hp <= 0 || b.bottom <= 0) continue;
+                if (b.hp <= 0 || b.bottom <= 0) continue;
                 float floor = 0;
                 foreach (var s in props)
-                    if (s.home == b.home && s.kind == Prop.Wall && s.hp > 0 && s.bottom < b.bottom - .001f
+                    if (s.home == b.home && s.kind == b.kind && s.hp > 0 && s.bottom < b.bottom - .001f
                         && Mathf.Abs(s.x - b.x) < (s.width + b.width) * .49f)
                         floor = Mathf.Max(floor, s.Top);
                 if (b.bottom <= floor + .0001f) { b.fallSpeed = 0; continue; }
@@ -151,8 +157,8 @@ namespace Cay
         public void Tick(float dt, float move)
         {
             left = Mathf.Max(0, left - dt);
-            if (phase == Phase.Finish) return;
             if (settling) Settle(dt);
+            if (phase == Phase.Finish) return;
             gun.Tick(dt);
             if (phase == Phase.Attack) Evade(dt);
             if (phase == Phase.Hide || phase == Phase.Defense)
@@ -186,7 +192,7 @@ namespace Cay
                 Barrier best = null; float score = 0;
                 foreach (var b in props)
                 {
-                    if (b.home || b.hp <= 0 || b.kind == Prop.Barrel || Mathf.Abs(b.x - enemy.x) < .48f) continue;
+                    if (b.home || b.flank || b.hp <= 0 || b.kind == Prop.Barrel || Mathf.Abs(b.x - enemy.x) < .48f) continue;
                     float v = Roll() + b.Top - .14f * Mathf.Abs(b.x - enemy.x);
                     if (v > score) { score = v; best = b; }
                 }

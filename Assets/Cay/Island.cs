@@ -16,35 +16,35 @@ namespace Cay
         public Island(CayBook book)
         {
             b = book; root = new GameObject("Palm Point").transform;
-            Surface("Lagoon", b.wave, new Vector3(0, -.44f, 21), 145, 160, false);
+            Surface("Lagoon", b.wave, new Vector3(0, -.44f, 10), 320, 320, false);
             Surface("Sand spit", b.sand, new Vector3(0, 0, -2.5f), 16, 19, true);
             Surface("Sand spit", b.sand, new Vector3(0, 0, 23.6f), 16, 18, true);
-            for (int i = 0; i < 4; i++) Put("structure-platform-dock", -3.45f, -1.31f, 7.2f + i * 2.5f, 1);
+            for (int i = 0; i < 4; i++) Put("structure-platform-dock", -3.45f, -.82f, 7.59f + i * 2.14f, 1).localScale = new Vector3(1, .66f, .852f);
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int i = 0; i < 13; i++)
                 {
-                    float z = i * 3.05f - 7, x = side * (6.55f + .61f * Mathf.Sin(i * 7.3f));
+                    float z = i * 3.05f - 7, x = side * (6.85f + .47f * Mathf.Sin(i * 7.3f));
                     float scale = 1.8f + .86f * Mathf.Cos(i * 4.1f);
-                    if (z > 7 && z < 14) continue;
+                    if (z > 4 && z < 19 || Mathf.Abs(z - 21) < 1.9f || Mathf.Abs(z) < 1.25f || z > 22) continue;
                     Put("Coastal rock", x, -.44f, z, scale, i * 79);
                     if (i % 3 != 1) Put(i % 2 == 0 ? "green bunch" : "green bunch (1)", x - side * .92f, -.1f, z + .38f, 1.6f + .7f * Mathf.Cos(i), i * 52);
-                    if (i % 3 == 0 || i == 5) Put("Palm tree", x - .7f * side, -.18f, z, 4.65f + 1.1f * Mathf.Cos(i), i * 166);
+                    if (i % 3 == 0 || i == 5) Put("Palm tree", side * 5.55f, -.18f, z, 4.65f + 1.1f * Mathf.Cos(i), i * 166);
                 }
-                for (int k = 0; k < 4; k++) Put("structure-platform-dock", side * (7.6f + k * 2.47f), -1.1f, side < 0 ? 7 : 18, 1, 90);
-                Put("structure-roof", side * 5.9f, -.15f, side < 0 ? 6 : 16, 1.43f, side * 15);
-                Put("flag-high", side * 4.75f, 0, side < 0 ? 6 : 16, 1, 38);
-                boats.Add(Put("boat-row-large", side * 10, -.6f, side < 0 ? 11 : 14, 1.3f, 32));
-                Put("Wooden supply crate", side * 4.72f, 0, 21, 1.64f, -12);
-                Put("Wooden supply crate", side * 4.56f, 1.04f, 21, .95f, 3);
-                Put("Coastal rock", side * 4.92f, -.38f, 24, 3.85f, 70);
-                Put("Palm tree", side * 4.35f, 0, 25.3f, 6.8f, 58 * side);
-                Put("green bunch", side * 3.96f, 0, 23.16f, 2.75f, 60);
+                float pier = side < 0 ? 4.8f : 17.3f;
+                for (int k = 0; k < 4; k++)
+                    Put("structure-platform-dock", side * (7.31f + k * 2.514f), -.98f, pier, 1, 90);
+                Put("structure-roof", side * 9.83f, -.18f, pier, 1, 0);
+                Put("flag-high", side * 7.36f, -.12f, pier, 1, side < 0 ? 180 : 0);
+                boats.Add(Put("boat-row-large", side * 10, -.6f, side < 0 ? 8.4f : 13.7f, 1.3f, 32));
+                Put("Coastal rock", side * 5.48f, -.38f, 24, 3.55f, 70);
+                Put("Palm tree", side * 4.58f, -.14f, 25.9f, 6.8f, 58 * side);
+                Put("green bunch", side * 3.66f, -.08f, 22.63f, 2.45f, 60);
                 for (int i = 0; i < 4; i++) Put("Coastal rock", side * (12 + i * 4), -1, 43 + 3 * i, 9 - i, 55 * i);
             }
             boats.Add(Put("ship-large", 1, -.57f, 41, .84f, 61));
-            Put("tower-watch", -5, 0, 27, 1.65f, 18);
-            Put("mast-ropes", 5.1f, 0, 26, .9f, -28);
+            Put("tower-watch", -2.56f, -.07f, 29.45f, 1.24f, 18);
+            Put("mast-ropes", 2.56f, -.08f, 29.1f, .79f, -28);
         }
         void Surface(string name, Material mat, Vector3 center, float width, float length, bool beach)
         {
@@ -58,7 +58,7 @@ namespace Cay
                     bool edge = beach && (j == 0 || j == 3 || i == 0 || i == segments);
                     int ix = i * 4 + j;
                     v[ix] = new Vector3(width * x + (edge ? Mathf.Sin(17 * z + j) : 0), edge ? -.71f : 0, (z - .5f) * length);
-                    uv[ix] = new Vector2(x, z * length / width);
+                    uv[ix] = new Vector2(v[ix].x, v[ix].z) / (beach ? width : 145f);
                     if (j < 3 && i < segments) { int k = (i * 3 + j) * 6; tris[k] = ix; tris[k + 1] = ix + 4; tris[k + 2] = ix + 1; tris[k + 3] = ix + 1; tris[k + 4] = ix + 4; tris[k + 5] = ix + 5; }
                 }
             }
@@ -81,11 +81,14 @@ namespace Cay
         }
         void Block(Barrier p)
         {
-            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.home ? .88f : Duel.Distance - .66f, 1, p.home ? 180 : 0);
-            t.localScale = p.kind == Prop.Wall ? Vector3.one * p.width :
-                new Vector3(p.kind == Prop.Barrel ? p.width / .74f : p.width, p.kind == Prop.Crate ? p.height / .65f : p.height, 1);
+            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.home ? .88f : Duel.Distance - .66f, 1, p.home || p.kind == Prop.Barrel || p.hp < p.max ? 180 : 0);
+            var mf = t.GetComponentInChildren<MeshFilter>();
+            // Use the painted mesh's true dimensions, including the shorter chipped model.
+            var size = mf.GetComponent<Renderer>().bounds.size;
+            t.localScale = new Vector3(p.width / size.x, (p.flank ? p.width * .6505f : p.height) / size.y, Depth(p) / size.z);
             blocks[p] = t;
         }
+        internal static float Depth(Barrier p) => p.kind == Prop.Wall ? p.width * .3824f : p.kind == Prop.Barrel ? .78f : p.flank ? p.width * .6778f : .6778f;
         Breakage breakage;
         readonly HashSet<Barrier> cracked = new();
         readonly Dictionary<Barrier, float> kicks = new();
@@ -110,7 +113,15 @@ namespace Cay
                 foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
                     if (!r.transform.name.StartsWith("Impact scar")) r.SetPropertyBlock(tint);
             }
-            breakage.Mark(p, t, point);
+            if (p.kind == Prop.Wall)
+            {
+                // Instance data only. The imported atlas stays shared and immutable.
+                var state = new MaterialPropertyBlock();
+                state.SetVector("_Fracture", new Vector4(Mathf.Clamp((p.x - point.x) / p.width, -.46f, .46f),
+                    Mathf.Clamp01((point.y - p.bottom) / p.height) * .3504f, 0, 1));
+                t.GetComponentInChildren<MeshRenderer>().SetPropertyBlock(state);
+            }
+            else breakage.Mark(p, t, point);
         }
         public void Collect(float x)
         {
@@ -123,7 +134,7 @@ namespace Cay
             {
                 var p = pair.Key;
                 var t = pair.Value;
-                if (p.kind == Prop.Wall && t.position.y != p.bottom)
+                if (t.position.y != p.bottom)
                     t.position = new Vector3(p.x, p.bottom, t.position.z);
                 if (kicks.TryGetValue(p, out var start))
                 {

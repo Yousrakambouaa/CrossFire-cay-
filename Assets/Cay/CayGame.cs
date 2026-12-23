@@ -139,7 +139,7 @@ namespace Cay
             Vector3 pos = new Vector3(pt.x, pt.y, home ? 0 : Duel.Distance);
             if (block != null) { island.Damage(block, pt); pos.z = home ? .38f : Duel.Distance - 1; }
             bool blast = hit == Hit.Blast;
-            if (blast) { fx.Emit(4, pos, .36f); fx.Sfx("boom", .92f); shake = .18f; fx.Buzz(); }
+            if (blast) { fx.Emit(4, pos, .36f); fx.Sfx("boom", .92f); shake = .12f; fx.Buzz(); }
             else if (block != null)
             {
                 bool wood = block.kind == Prop.Crate;
@@ -148,7 +148,7 @@ namespace Cay
                 {
                     fx.Sfx(wood ? "rustle" : "debris", .63f, wood ? .83f : .68f);
                     if (!wood) fx.Sfx("boom", .21f, 1.45f);
-                    shake = .065f;
+                    shake = .045f;
                 }
             }
             else if (hit == Hit.Miss) { fx.Emit(3, new Vector3(pt.x, 0, pos.z + 1), .23f); fx.Sfx("tap", .3f); }
@@ -246,8 +246,8 @@ namespace Cay
             if (phase == Phase.Finish)
             {
                 float u = Mathf.SmoothStep(0, 1, (2.25f - duel.left) * .82f);
-                float angle = Mathf.Lerp(-12, 164, u) * Mathf.Deg2Rad;
-                pos = new Vector3(x + Mathf.Sin(angle) * 3.45f, 1.46f, -Mathf.Cos(angle) * 3.45f);
+                float angle = Mathf.Lerp(-12, 164, u) * Mathf.Deg2Rad * (x > 1 ? -1 : 1);
+                pos = new Vector3(x + Mathf.Sin(angle) * 3.45f, 1.46f + Mathf.SmoothStep(0, duel.Won ? .85f : 1.5f, u), -Mathf.Cos(angle) * 3.45f);
                 focus = new Vector3(x, duel.Won ? 1.18f : .46f, 0); fov = 46;
             }
             var scopePos = new Vector3(aim.x, aim.y + kick, Duel.Distance - 7.35f);
@@ -255,6 +255,8 @@ namespace Cay
             shake = Mathf.MoveTowards(shake, 0, dt);
             var rotation = Quaternion.Slerp(Quaternion.LookRotation(focus - pos), Quaternion.identity, zoom);
             var goal = Vector3.Lerp(pos, scopePos, zoom);
+            // Pass over the near course during the short scope transition.
+            if (phase == Phase.Attack && zoom > .01f && zoom < 1) goal.y += Mathf.SmoothStep(0, .93f, Mathf.Clamp01(1 - Mathf.Abs(goal.z - .88f) / 4));
             if (p.shake && shake > 0) goal += Random.insideUnitSphere * shake * .23f;
             float smooth = phase == Phase.Intro && duel.left > 2.04f || zoom > .025f ? 1 : 1 - Mathf.Exp(-11 * dt);
             t.position = Vector3.Lerp(t.position, goal, smooth); t.rotation = Quaternion.Slerp(t.rotation, rotation, smooth);

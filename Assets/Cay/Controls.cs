@@ -63,7 +63,7 @@ namespace Cay
         }
         void Aim(Vector2 delta)
         {
-            aim += delta * p.aim; aim.x = Mathf.Clamp(aim.x, -4.45f, 4.45f); aim.y = Mathf.Clamp(aim.y, .13f, 3);
+            aim += delta * p.aim; aim.x = Mathf.Clamp(aim.x, -5.5f, 5.5f); aim.y = Mathf.Clamp(aim.y, .13f, 3);
         }
         public void Press(int id, Vector2 at)
         {

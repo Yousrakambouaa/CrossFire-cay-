@@ -1,0 +1,126 @@
+PASS shader Normal0
+PASS shader RightScope
+PASS shader LeftScope
+PASS shader Backshore
+PASS shader Arena
+PASS shader Far
+PASS shader Coast-1
+PASS shader Scope-1
+PASS shader Coast1
+PASS shader Scope1
+PASS shader BarrelTrue
+PASS shader ReverseTrue
+PASS shader BarrelFalse
+PASS shader ReverseFalse
+PASS shader Limit-5
+PASS shader Limit5
+PASS shader Intact
+PASS untouched concrete renderers and paint
+PASS isolated shot
+PASS shader Front
+PASS shader Rear
+PASS shader End
+PASS gap and neighboring cover
+PASS shader Pier
+PASS shader Beach
+PASS shader Layout0
+PASS all visible crates mapped 0
+PASS localized crate 0 True -4.56
+PASS crate removed 0 True -4.56
+PASS localized crate 0 True 4.56
+PASS crate removed 0 True 4.56
+PASS localized crate 0 False -4.56
+PASS crate removed 0 False -4.56
+PASS localized crate 0 False 4.56
+PASS shader StackHit
+PASS crate removed 0 False 4.56
+PASS localized crate 0 True -1.28
+PASS crate removed 0 True -1.28
+PASS localized crate 0 True -4.66
+PASS crate removed 0 True -4.66
+PASS localized crate 0 True 4.66
+PASS crate removed 0 True 4.66
+PASS localized crate 0 False 1.28
+PASS crate removed 0 False 1.28
+PASS localized crate 0 False -4.66
+PASS crate removed 0 False -4.66
+PASS localized crate 0 False 4.66
+PASS crate removed 0 False 4.66
+PASS shader StackGone
+PASS no surviving crate visuals 0
+PASS victory 0
+PASS shader Orbit0-61
+PASS shader Orbit0-102
+PASS shader Orbit0-162
+PASS damage persists through orbit 0
+PASS shader Normal1
+PASS shader Layout1
+PASS all visible crates mapped 1
+PASS localized crate 1 True -4.56
+PASS crate removed 1 True -4.56
+PASS localized crate 1 True 4.56
+PASS crate removed 1 True 4.56
+PASS localized crate 1 False -4.56
+PASS crate removed 1 False -4.56
+PASS localized crate 1 False 4.56
+PASS crate removed 1 False 4.56
+PASS localized crate 1 True 1.28
+PASS crate removed 1 True 1.28
+PASS localized crate 1 True 2.75
+PASS crate removed 1 True 2.75
+PASS localized crate 1 True -4.66
+PASS crate removed 1 True -4.66
+PASS localized crate 1 True 4.66
+PASS crate removed 1 True 4.66
+PASS localized crate 1 False -1.28
+PASS crate removed 1 False -1.28
+PASS localized crate 1 False -2.75
+PASS crate removed 1 False -2.75
+PASS localized crate 1 False -4.66
+PASS crate removed 1 False -4.66
+PASS localized crate 1 False 4.66
+PASS crate removed 1 False 4.66
+PASS no surviving crate visuals 1
+PASS victory 1
+PASS shader Orbit1-61
+PASS shader Orbit1-102
+PASS shader Orbit1-162
+PASS damage persists through orbit 1
+PASS shader Normal2
+PASS shader Layout2
+PASS all visible crates mapped 2
+PASS localized crate 2 True -4.56
+PASS crate removed 2 True -4.56
+PASS localized crate 2 True 4.56
+PASS crate removed 2 True 4.56
+PASS localized crate 2 False -4.56
+PASS crate removed 2 False -4.56
+PASS localized crate 2 False 4.56
+PASS crate removed 2 False 4.56
+PASS localized crate 2 True -1.28
+PASS crate removed 2 True -1.28
+PASS localized crate 2 True 0
+PASS crate removed 2 True 0
+PASS localized crate 2 True -4.66
+PASS crate removed 2 True -4.66
+PASS localized crate 2 True 4.66
+PASS crate removed 2 True 4.66
+PASS localized crate 2 False 1.28
+PASS crate removed 2 False 1.28
+PASS localized crate 2 False 0
+PASS crate removed 2 False 0
+PASS localized crate 2 False -4.66
+PASS crate removed 2 False -4.66
+PASS localized crate 2 False 4.66
+PASS crate removed 2 False 4.66
+PASS no surviving crate visuals 2
+PASS victory 2
+PASS shader Orbit2-61
+PASS shader Orbit2-102
+PASS shader Orbit2-162
+PASS damage persists through orbit 2
+PASS flank shot 0
+PASS flank shot 1
+PASS flank shot 2
+PASS top crate lands intact with new collision
+DONE

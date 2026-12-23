@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crossfire Cay | Arena review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1821;color:#f6f2e8;font:16px/1.5 system-ui}main{max-width:1480px;margin:auto;padding:3vw}h1{font:italic 900 clamp(28px,5vw,52px)/1 system-ui;letter-spacing:-.04em;margin:10px 0 18px}small,figcaption{font-size:12px;letter-spacing:.14em;font-weight:800;color:#ffc458;text-transform:uppercase}nav{display:flex;gap:6px;flex-wrap:wrap}button{color:inherit;font:600 14px system-ui;background:#203442;border:1px solid #385263;cursor:pointer;padding:9px 14px;border-radius:7px}button[aria-pressed=true]{background:#ffc458;color:#0b1923}button:hover{border-color:#ffc458}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;text-align:center}figcaption{padding:10px 0}img{display:block;max-width:100%;max-height:68vh;margin:auto;border-radius:6px}p{color:#c8dae3;max-width:900px}a{color:#76e0cf}footer{margin-top:24px;padding-top:16px;border-top:1px solid #335261;font-size:14px;color:#c8dae3} @media(max-width:760px){section.landscape{grid-template-columns:1fr}section{gap:6px}button{padding:7px}}
+</style>
+<main><small>Crossfire Cay &nbsp; / &nbsp; Unity Play Mode</small><h1>Arena review</h1>
+<nav aria-label="Select a comparison"></nav><p aria-live="polite" id="caption"></p>
+<section><figure><figcaption>Before</figcaption><a><img alt="Before"></a></figure><figure><figcaption>After</figcaption><a><img alt="After"></a></figure></section>
+<footer>Open either image at full resolution. The scope and victory frames use the game camera. The wider inspection views use fixed positions in the same live scene. Character positions and particle timing vary between runs.
+<p><a href="review.txt">Arena test log</a> &nbsp; / &nbsp; <a href="PlayMode.txt">Gameplay test log</a> &nbsp; / &nbsp; <a href="After/">All final captures</a> &nbsp; / &nbsp; <a href="AndroidBlock.png">Android block</a> &nbsp; / &nbsp; <a href="AndroidFlank.png">Android flank</a></p></footer></main>
+<script>
+const shots=[
+['RightScope','Right scope','The roof support used to fill the scope. The right stack can now be targeted from the same aim position.'],
+['LeftScope','Left scope','The upper crate now rests on the lower lid. Both use independent damage and collision.'],
+['Front','One hit','Only the outer block in the middle row takes damage. Its original painted chips face the shooter.'],
+['Rear','Reverse view','The same impact remains visible on the reverse face. Adjacent blocks retain their intact material.'],
+['Orbit0-162','Victory','The player-side impact remains visible during the final camera orbit.'],
+['BarrelFalse','Enemy barrel','The original warning is visible from the firing lane.'],
+['ReverseTrue','Player barrel','The same painted warning faces the opposite direction as well.'],
+['Layout2','Distant walls','Compare the specks on the concrete in the two Breakwater walls.'],
+['Backshore','Player shore','Both sides now have destructible wooden stacks.'],
+['Coast-1','Dock','Raised boards clear the water and the pier supports the shelter.'],
+['Arena','Overview','A camera above the channel shows both firing lanes and the revised piers.'],
+['StackHit','Stack damage','Two hits split the upper box without damaging the lower one.','Scope1'],
+['StackGone','Collapse','The same stack after both crates break. Each box releases its own boards and dust.','Scope1']
+];
+const nav=document.querySelector('nav'), figs=document.querySelectorAll('figure');
+function show(i){
+const [id,title,desc,reference]=shots[i];
+document.querySelector('#caption').textContent=desc;
+document.querySelector('section').className=/Scope|Orbit/.test(id)?'':'landscape';
+figs.forEach((f,k)=>{const path=k?'After/'+id+'.png':'Before/'+(reference||id)+'.png';f.querySelector('a').href=path;const img=f.querySelector('img');img.src=path;img.alt=f.querySelector('figcaption').textContent+' • '+title});
+[...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+}
+shots.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[1];b.onclick=()=>show(i);nav.append(b)});show(0);
+</script></html>
