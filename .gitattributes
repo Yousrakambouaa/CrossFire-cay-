@@ -1,0 +1,34 @@
+* text=auto
+
+# Unity serialized assets and source
+*.cs text eol=lf
+*.shader text eol=lf
+*.cginc text eol=lf
+*.cfxrshader text eol=lf
+*.asmdef text eol=lf
+*.json text eol=lf
+*.inputactions text eol=lf
+*.meta text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.controller text eol=lf
+*.mat text eol=lf
+*.mixer text eol=lf
+*.asset text=auto eol=lf
+*.md text eol=lf
+*.py text eol=lf
+
+# Preserve imported binary assets byte for byte
+*.fbx binary
+*.FBX binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.psd binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.exr binary

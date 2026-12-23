@@ -1,0 +1,60 @@
+using UnityEngine;
+using UnityEditor;
+using System.Linq;
+
+class CayImport : AssetPostprocessor
+{
+    void OnPreprocessModel()
+    {
+        if (!assetPath.StartsWith("Assets/Cay/Source/")) return;
+        var m = (ModelImporter)assetImporter;
+        m.materialImportMode = ModelImporterMaterialImportMode.None;
+        m.importCameras = m.importLights = false;
+        bool clip = assetPath.Contains("/Motions/"), rig = assetPath.Contains("/Cast/");
+        m.animationType = clip || rig ? ModelImporterAnimationType.Human : ModelImporterAnimationType.None;
+        m.importAnimation = clip;
+        m.isReadable = true;
+        if (!clip && !rig) return;
+        m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        if (!clip || m.clipAnimations.Length > 0) return;
+        var list = m.defaultClipAnimations;
+        foreach (var c in list)
+        {
+            c.loopTime = new[] { "Idle", "Run", "Strafe", "Walking" }.Any(assetPath.Contains);
+            c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true;
+            c.keepOriginalOrientation = c.keepOriginalPositionXZ = true;
+            c.heightFromFeet = true;
+        }
+        m.clipAnimations = list;
+    }
+    [MenuItem("Cay/Set motion loops")]
+    static void Loops()
+    {
+        foreach (var id in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Cay/Source/Motions" }))
+        {
+            var path = AssetDatabase.GUIDToAssetPath(id);
+            var m = (ModelImporter)AssetImporter.GetAtPath(path);
+            var clips = m.defaultClipAnimations;
+            foreach (var c in clips)
+            {
+                c.loopTime = new[] { "Idle", "Run", "Strafe", "Walking" }.Any(path.Contains);
+                c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true;
+                c.keepOriginalOrientation = c.keepOriginalPositionXZ = true;
+                c.heightFromFeet = true;
+            }
+            m.clipAnimations = clips; m.SaveAndReimport();
+        }
+    }
+    void OnPreprocessTexture()
+    {
+        if (!assetPath.StartsWith("Assets/Cay/")) return;
+        var t = (TextureImporter)assetImporter;
+        bool ui = assetPath.Contains("/Art/");
+        t.maxTextureSize = assetPath.Contains("/Cast/") || assetPath.Contains("/Backdrop") ? 2048 : ui || assetPath.Contains("Sand") || assetPath.Contains("Wave") ? 1024 : 512;
+        t.alphaIsTransparency = ui;
+        t.mipmapEnabled = !ui;
+        t.wrapMode = ui ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+        if (assetPath.Contains("colormap")) t.filterMode = FilterMode.Point;
+        if (ui) t.textureCompression = TextureImporterCompression.Uncompressed;
+    }
+}

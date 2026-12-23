@@ -1,0 +1,267 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 275a8bbaa2790144e9dd95f9968f155c, type: 3}
+  m_Name: Field Guide
+  m_EditorClassIdentifier: Assembly-CSharp::Cay.CayBook
+  models:
+  - {fileID: 3418802379966661432, guid: 0b4c56a71516252459f9825700278ee7, type: 3}
+  - {fileID: 2860582519385989217, guid: 3c87e596a2a4d0d4c907e4c1fd1bdf2c, type: 3}
+  - {fileID: 2033728792036689052, guid: 5a1b7dc2309a4f049af908de274eaf02, type: 3}
+  - {fileID: 8934959161290957506, guid: 73f884cde129b3240b03d43a5a20163e, type: 3}
+  - {fileID: 6371418327860438203, guid: 42023a4da81eb9b41853fd2ad3dada85, type: 3}
+  - {fileID: 8933480406991500097, guid: 76ac84aedab0f6246959e89ddd183481, type: 3}
+  - {fileID: 1184920273162148663, guid: 19d55889f3d41b848bf329c0c0a21d9c, type: 3}
+  - {fileID: 5838942708004666534, guid: edebdc6b4c010794c8ad746bea656f39, type: 3}
+  - {fileID: 4868572398755270266, guid: 2198bcbf31430254cac92bb65a152689, type: 3}
+  - {fileID: 7916898665523139653, guid: af2d949da3249194aad09dbdb9e086f8, type: 3}
+  - {fileID: 4495732053546174241, guid: a9847618b34283f4c8587ed079a87e8b, type: 3}
+  - {fileID: 6715430019468707421, guid: 585034903f30473489142aee08e35ace, type: 3}
+  - {fileID: 2430917702183121425, guid: 345309573a835a142824c9f4d1ff876d, type: 3}
+  - {fileID: 8321550253164606953, guid: 47ed296be0d3aa049b5d291ebe037582, type: 3}
+  - {fileID: 1584875298603575354, guid: 4cd864c256646d94789f89d1712e060e, type: 3}
+  - {fileID: 4950986529390224059, guid: 6ce8b202b7c3487449bc93b9debaf231, type: 3}
+  - {fileID: 3053819696804053583, guid: 78fe279ee605e5e489182fada2531a6d, type: 3}
+  - {fileID: 6569079706984875446, guid: b84b5b9eea1ddb645b754f7446665b76, type: 3}
+  - {fileID: 8873289643562674891, guid: a18b9fc34c7a899438703498b7d6385e, type: 3}
+  - {fileID: 7209573503724314729, guid: e657691a46741d541837d10040e85430, type: 3}
+  - {fileID: 264599120225475175, guid: 12958ccd150f0c74bae35e3141f0e330, type: 3}
+  - {fileID: 5359447348308503299, guid: 89d0b428549eecb48ab57107e9e41f05, type: 3}
+  - {fileID: 4450546810225891559, guid: 4ec35ec9e6220f143861c0009c0b7e4c, type: 3}
+  - {fileID: 18324195541696975, guid: 987941f6bbfd4f74f92927b137e7ac4f, type: 3}
+  - {fileID: 1756324518428245913, guid: 9f27a561d85dd7843834e723122c3d41, type: 3}
+  - {fileID: 4289809254277138603, guid: 319be519ba41fe24b84d651f94682a77, type: 3}
+  - {fileID: 7071275336809787074, guid: 2ecc9b1df6194764990337d8e0d5da95, type: 3}
+  - {fileID: 6569455802925760090, guid: 8ec174e56827a2a4b95fe8011015ea0a, type: 3}
+  particles:
+  - {fileID: 6472931736343478096, guid: 3ae076052b979b84b958aae9c6c318f4, type: 3}
+  - {fileID: 7988481311201989373, guid: dea433f9455ba91438208f3f75830ebd, type: 3}
+  - {fileID: 6382462107878820786, guid: 8f1c75d94f72d72479eb38f1be013020, type: 3}
+  - {fileID: 7382621362147846116, guid: ec25c6478dcec7f4dbce8004e13b9fac, type: 3}
+  - {fileID: 4697970556713168103, guid: e6d23c9998cc4014d855a93855be0d78, type: 3}
+  - {fileID: 838584182098736321, guid: 6525740f614a2a04d92be9c832e425aa, type: 3}
+  - {fileID: 5077027756612136646, guid: 6367f9583a5165e4a895c129a0c549d7, type: 3}
+  art:
+  - {fileID: 2800000, guid: 0e980b9172ae2074fa4ef77e306b3387, type: 3}
+  - {fileID: 2800000, guid: b024d4b8f64c095499441f6f7f802b47, type: 3}
+  - {fileID: 2800000, guid: 28a7a6c071962124cb27de8f562da1a9, type: 3}
+  - {fileID: 2800000, guid: d66a8d3f4e08d86458ae6bc75fd0cfaa, type: 3}
+  - {fileID: 2800000, guid: b3ec38326a0a8154092bab4b42be4b0f, type: 3}
+  - {fileID: 2800000, guid: 34aeeb38498098345acb1878545d478b, type: 3}
+  - {fileID: 2800000, guid: 6470528d5c464c545bb88619b6315dcb, type: 3}
+  - {fileID: 2800000, guid: 5bbe3fa202c30694c996b62a5717e778, type: 3}
+  - {fileID: 2800000, guid: 008bb7a86fe2db544b81f47e7b69a8b7, type: 3}
+  - {fileID: 2800000, guid: f77ffb37cb71e2041b53ea8637099952, type: 3}
+  - {fileID: 2800000, guid: 7abb6069e1ff90d46a753bcfa7e7330d, type: 3}
+  - {fileID: 2800000, guid: f6181b604437b2e47ad33756f5f03703, type: 3}
+  - {fileID: 2800000, guid: df15406b460a228409cc1e6a646c55c1, type: 3}
+  - {fileID: 2800000, guid: 79e1e96b633889a43b1222d8bad007a5, type: 3}
+  - {fileID: 2800000, guid: a806386df95d00246a53d3883639b04c, type: 3}
+  - {fileID: 2800000, guid: 33cea74e1f6d4b74fb0ee9f6b0aafb15, type: 3}
+  - {fileID: 2800000, guid: 3aa99361774676e4fa98d334467c1303, type: 3}
+  - {fileID: 2800000, guid: e77eaf86ba4d6a242b67ad5f1d6c5b93, type: 3}
+  - {fileID: 2800000, guid: f994967aa948d974486a499b3257518b, type: 3}
+  - {fileID: 2800000, guid: 45a3eeafcfc22984e866b4774e030316, type: 3}
+  - {fileID: 2800000, guid: 6d88ab13a43af00449dc418aaf427acc, type: 3}
+  - {fileID: 2800000, guid: 230281026209a4146934f2fd40a29226, type: 3}
+  - {fileID: 2800000, guid: 44812b9c640955849bd492e58f0d87f4, type: 3}
+  - {fileID: 2800000, guid: edb97b6a951b21e4596b9c1725291ddf, type: 3}
+  - {fileID: 2800000, guid: d46ba1a63d7db7143a5776489ecd37b6, type: 3}
+  - {fileID: 2800000, guid: 6da7849dba97c904aa541b6d0a757f01, type: 3}
+  - {fileID: 2800000, guid: f11cd327651efa34c827e7cbb1803292, type: 3}
+  - {fileID: 2800000, guid: fb14045d54981f648bec1810fc20fd57, type: 3}
+  - {fileID: 2800000, guid: 9335d41b8eede7b46bbdbb02d78e782f, type: 3}
+  - {fileID: 2800000, guid: 4a435d6b2fb0da044bcda147c48a1f56, type: 3}
+  - {fileID: 2800000, guid: f6ef47cae4f3bcc4aa51a536059bb85d, type: 3}
+  - {fileID: 2800000, guid: 2b7bc7a5eeae1d5429cdca9ee1abc75a, type: 3}
+  - {fileID: 2800000, guid: 220d2876dac3cd540923cb12118dd8c7, type: 3}
+  - {fileID: 2800000, guid: a11fbdd2e5b97ca459e965d21f7550b6, type: 3}
+  - {fileID: 2800000, guid: 40d36246e45082a4e9a71ee79b4b4ec7, type: 3}
+  - {fileID: 2800000, guid: 97bdde46610bcb946a7c82a644398ece, type: 3}
+  - {fileID: 2800000, guid: 874635241ae7e1843a2b82936dc8e160, type: 3}
+  - {fileID: 2800000, guid: 63a233fe2be4d7e4598e88532de8819a, type: 3}
+  - {fileID: 2800000, guid: 73c197e0c7665d1488145dfdffd34536, type: 3}
+  - {fileID: 2800000, guid: cd0c70b7f3e906d4198de3d6ff2a0daa, type: 3}
+  - {fileID: 2800000, guid: bac93a4952001e64caadbb2785b3ba30, type: 3}
+  - {fileID: 2800000, guid: 0de95c04ece18f5479df457d3f5c6f61, type: 3}
+  - {fileID: 2800000, guid: 6418e710da6634a438e9d937c79414ab, type: 3}
+  - {fileID: 2800000, guid: 881dc3d5eed2761439843b778428dd49, type: 3}
+  - {fileID: 2800000, guid: 7e5b954894cd7714aa92c13f029da5e9, type: 3}
+  - {fileID: 2800000, guid: 8a46a4c3e23e0664881b50381400ed51, type: 3}
+  - {fileID: 2800000, guid: 01a9cf90dc907b343a45aad380b71181, type: 3}
+  - {fileID: 2800000, guid: f8caaed106d4b7c489992037b9020938, type: 3}
+  - {fileID: 2800000, guid: 9c51c1ab90ff96e40a0d1829877ad630, type: 3}
+  - {fileID: 2800000, guid: 1051b0f385e9ee44f88e0afafe19d03c, type: 3}
+  - {fileID: 2800000, guid: a386b40905ac69c44bf60e711b3f0bd4, type: 3}
+  - {fileID: 2800000, guid: df87fb55fc9e3c24e991a59a942c3e00, type: 3}
+  - {fileID: 2800000, guid: df3531ca4aff7b544b5352f4e660f4cc, type: 3}
+  - {fileID: 2800000, guid: ed5538c4bff17074eb7e312d05ac48b4, type: 3}
+  - {fileID: 2800000, guid: 468033b0e99cc164eac0297296ca7d1b, type: 3}
+  - {fileID: 2800000, guid: bd052decb8f66144b808738337eb2e0e, type: 3}
+  - {fileID: 2800000, guid: 93ac0af5ced34e4458d06a7c732d467a, type: 3}
+  - {fileID: 2800000, guid: a70692ec5aff6a64b95eaf7fdaa3e08d, type: 3}
+  - {fileID: 2800000, guid: 50b525bf7278682439760aa6afe5e1ce, type: 3}
+  sounds:
+  - {fileID: 8300000, guid: 3622836202475024abde60d1ddbae90a, type: 3}
+  - {fileID: 8300000, guid: 0e1907271ed8efe459f73891893071ec, type: 3}
+  - {fileID: 8300000, guid: 693c82584f8356f4c9d2fe4d28b62d9c, type: 3}
+  - {fileID: 8300000, guid: 14be70425827f704cac2176bb0034c7c, type: 3}
+  - {fileID: 8300000, guid: 0ba57cef06df746429628f3ae4597848, type: 3}
+  - {fileID: 8300000, guid: 456386e209e6459448e0fa90a6ad9b2a, type: 3}
+  - {fileID: 8300000, guid: 3d46c3a1cf30e7f4792e0acce22b978a, type: 3}
+  - {fileID: 8300000, guid: 89e81a1439dcadc4a93496f16ceeab91, type: 3}
+  - {fileID: 8300000, guid: 4d0d17baf25d9db49b6409f012a04543, type: 3}
+  - {fileID: 8300000, guid: 95f69097e0e2e9e43857443066b9b79e, type: 3}
+  - {fileID: 8300000, guid: 172052f80124eca488327c62921cc15c, type: 3}
+  - {fileID: 8300000, guid: c136a83aaf8e1ee43ab312e5cc52434f, type: 3}
+  - {fileID: 8300000, guid: 7ea5a075bc663a14eae1e17759bc7be6, type: 3}
+  - {fileID: 8300000, guid: 1630f13935f57fd44957a3542b2c5e58, type: 3}
+  - {fileID: 8300000, guid: 44870b46905957140ab2ddf088a6dfdc, type: 3}
+  - {fileID: 8300000, guid: 6aef7cd0d1d617a499a9365d1b7d055e, type: 3}
+  - {fileID: 8300000, guid: b4a493641da95e143a3f837515489e64, type: 3}
+  - {fileID: 8300000, guid: a5630c29a0a59f046adcd686d806e997, type: 3}
+  mixer: {fileID: 24100000, guid: a20a81ac432b0ae478f139d6f7bbe1b0, type: 2}
+  display: {fileID: 12800000, guid: f8caaed106d4b7c489992037b9020938, type: 3}
+  body: {fileID: 12800000, guid: 9c51c1ab90ff96e40a0d1829877ad630, type: 3}
+  sand: {fileID: 2100000, guid: 1dc52c1f5d155f54db3ba4322e235014, type: 2}
+  wave: {fileID: 2100000, guid: c2bdf145a0555e048a34c72c79fc5432, type: 2}
+  blastRadius: 2.65
+  blastDamage: 94
+  concrete: 66
+  wood: 35
+  items:
+  - title: Tidewatch
+    model: Standard sniper rifle
+    cost: 65
+    unlock: 1
+    power: 34
+    mag: 19
+    rate: 2.5
+    reload: 1.7
+    guard: 0
+  - title: Reef Runner
+    model: Advanced sniper rifle
+    cost: 350
+    unlock: 2
+    power: 28
+    mag: 27
+    rate: 3.5
+    reload: 1.32
+    guard: 0
+  - title: Sunbreaker
+    model: Legendary sniper rifle
+    cost: 900
+    unlock: 5
+    power: 58
+    mag: 14
+    rate: 1.75
+    reload: 1.48
+    guard: 0
+  - title: Ranger helm
+    model: Protective helmet
+    cost: 100
+    unlock: 1
+    power: 0
+    mag: 0
+    rate: 0
+    reload: 0
+    guard: 0.32
+  - title: Reef armor
+    model: Body armor
+    cost: 180
+    unlock: 1
+    power: 0
+    mag: 0
+    rate: 0
+    reload: 0
+    guard: 0.16
+  - title: Supply drop
+    model: Reward chest
+    cost: 120
+    unlock: 1
+    power: 0
+    mag: 0
+    rate: 0
+    reload: 0
+    guard: 0
+  missions:
+  - title: Palm Point
+    rival: 1
+    layout: 0
+    health: 105
+    damage: 23
+    reward: 125
+    duration: 7
+    speed: 1.1
+    interval: 1.85
+    error: 0.31
+  - title: The Landing
+    rival: 1
+    layout: 1
+    health: 124
+    damage: 26
+    reward: 145
+    duration: 7
+    speed: 1.55
+    interval: 1.62
+    error: 0.26
+  - title: Breakwater
+    rival: 2
+    layout: 2
+    health: 172
+    damage: 30
+    reward: 180
+    duration: 7.5
+    speed: 1.24
+    interval: 1.65
+    error: 0.23
+  - title: "Smuggler\u2019s Run"
+    rival: 3
+    layout: 0
+    health: 142
+    damage: 31
+    reward: 205
+    duration: 6.5
+    speed: 2.15
+    interval: 1.38
+    error: 0.2
+  - title: Last Anchorage
+    rival: 2
+    layout: 1
+    health: 212
+    damage: 35
+    reward: 240
+    duration: 7
+    speed: 1.55
+    interval: 1.4
+    error: 0.18
+  - title: High Tide
+    rival: 3
+    layout: 2
+    health: 180
+    damage: 35
+    reward: 300
+    duration: 6
+    speed: 2.5
+    interval: 1.24
+    error: 0.14
+  cast:
+  - Main player sniper
+  - Enemy sniper
+  - Heavy enemy
+  - Elite female sniper
+  names:
+  - Scout
+  - Rook
+  - Brick
+  - Viper
+  prices: 00000000960000007c01000008020000
+  hp: 6e000000690000008c00000076000000

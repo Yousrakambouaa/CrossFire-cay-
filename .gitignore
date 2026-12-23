@@ -1,0 +1,76 @@
+# Unity regenerates these locally.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.utmp/
+/Assets/AssetStoreTools*
+
+# Build artifacts and debug symbols
+/[Bb]uild/
+/[Bb]uilds/
+*.apk
+*.aab
+*.unitypackage
+*.unitypackage.meta
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
+
+# Local IDE and operating system state
+/.vs/
+/.vscode/
+/.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.tmp
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local configuration, credentials and signing keys
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+local.properties
+
+# Keep local source recordings, continuation data and diagnostic captures private.
+/ProductionTools/Audio/
+/ProductionTools/audit.py
+/Verification/FirstBuild/
+
+# Imported samples and demo packs outside the production project
+/Assets/TutorialInfo/
+/Assets/TutorialInfo.meta
+/Assets/Readme.asset
+/Assets/Readme.asset.meta
+/Assets/SimpleFX/
+/Assets/SimpleFX.meta
+/Assets/Scenes/SampleScene.unity
+/Assets/Scenes/SampleScene.unity.meta
+/Assets/JMO Assets/Cartoon FX Easy Editor/
+/Assets/JMO Assets/Cartoon FX Easy Editor.meta
+/Assets/JMO Assets/WarFX/
+/Assets/JMO Assets/WarFX.meta
+/Assets/JMO Assets/Welcome Screen/
+/Assets/JMO Assets/Welcome Screen.meta
+/Assets/JMO Assets/Cartoon FX Remaster/CFXRF Demo.unity
+/Assets/JMO Assets/Cartoon FX Remaster/CFXRF Demo.unity.meta
+/Assets/JMO Assets/Cartoon FX Remaster/Demo Assets/
+/Assets/JMO Assets/Cartoon FX Remaster/Demo Assets.meta

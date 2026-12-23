@@ -1,0 +1,253 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using static Cay.InkUI;
+namespace Cay
+{
+    public partial class CayGame : MonoBehaviour
+    {
+        public CayBook book;
+        public Profile p { get; private set; }
+        public Duel duel { get; private set; }
+        public Page page { get; private set; }
+        public bool scoped { get; private set; }
+        public int mission;
+        Camera cam;
+        InkUI u;
+        Island island;
+        Feedback fx;
+        Transform bus;
+        float age, zoom, kick, shake, still, steps, viewX;
+        Vector2 aim;
+        int pointer = -1, trigger = -1;
+        Vector2 last, start;
+        bool entering;
+        float distance, downTime, move;
+        ActionZone held;
+        int coins, drop;
+        bool revealed;
+        float chestTime;
+        Transform NewBus()
+        {
+            if (bus) Destroy(bus.gameObject);
+            bus = new GameObject("Sound and particles").transform; bus.SetParent(transform); return bus;
+        }
+        void Awake()
+        {
+            cam = Camera.main; p = Profile.Read(); mission = p.stage - 1;
+            fx = new Feedback(book, p, NewBus()); u = new InkUI(book, cam);
+            Quality(); Home();
+        }
+        void Quality()
+        {
+            Application.targetFrameRate = p.high ? 60 : 30;
+            QualitySettings.vSyncCount = 0;
+            var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (asset) { asset.renderScale = p.high ? 1 : .75f; asset.shadowDistance = p.high ? 36 : 15; }
+        }
+        void OnDestroy() { Time.timeScale = 1; if (aperture) Destroy(aperture); if (glow) Destroy(glow); }
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && page == Page.Match && duel.phase != Phase.Finish) Go(Page.Pause);
+        }
+        void Back()
+        {
+            switch (page)
+            {
+                case Page.Match: if (scoped) scoped = false; else if (duel.phase != Phase.Finish) Go(Page.Pause); break;
+                case Page.Settings: Go(fromSettings); break;
+                case Page.Reset: Go(Page.Settings); break;
+                case Page.Confirm: Go(offer >= 6 ? Page.Crew : Page.Store); break;
+                case Page.Pause: Go(Page.Match); break;
+                case Page.Chest: if (!revealed) Reveal(); else Home(); break;
+                default: Home(); break;
+            }
+        }
+        void CancelPress()
+        {
+            if (held != null) held.down = false; held = null; pointer = trigger = -1; move = 0; still = 0;
+        }
+        void Go(Page next)
+        {
+            CancelPress(); page = next; age = 0;
+            Time.timeScale = page == Page.Pause || page == Page.Settings && fromSettings == Page.Pause ? 0 : 1;
+            if (next == Page.Home)
+            {
+                island?.Dispose(); island = null; duel = null; scoped = false; fx.Music("menu");
+            }
+            Draw();
+        }
+        Inspection preview;
+        void Draw()
+        {
+            preview?.Close();
+            preview = null;
+            u.Clear();
+            switch (page)
+            {
+                case Page.Home: Landing(); break;
+                case Page.Campaign: Campaign(); break;
+                case Page.Armory: Gear(false); break;
+                case Page.Store: Gear(true); break;
+                case Page.Crew: Crew(); break;
+                case Page.Settings: Settings(); break;
+                case Page.Reset: ResetPanel(); break;
+                case Page.Confirm: Confirm(); break;
+                case Page.Match: Hud(); break;
+                case Page.Pause: Paused(); break;
+                case Page.Results: Results(); break;
+                case Page.Chest: Prize(); break;
+            }
+        }
+        public void StartBattle()
+        {
+            island?.Dispose(); island = new Island(book); duel = new Duel(book, p, mission, Random.Range(1, 100000));
+            island.Battle(p, duel);
+            duel.changed = PhaseChange; duel.impact = Impact; duel.pickup = Pickup; duel.fire = Fire;
+            scoped = false; zoom = kick = shake = viewX = 0; hp = duel.player.health; enemyHp = duel.enemy.health;
+            aim = new Vector2(0, 1.23f); Go(Page.Match); PhaseChange(Phase.Intro); PoseActors(.01f); CameraStep(.01f);
+        }
+        void PhaseChange(Phase phase)
+        {
+            scoped = false; CancelPress(); popupTime = 0;
+            fx.Music(phase == Phase.Defense || phase == Phase.Hide ? "danger" : "duel");
+            if (phase == Phase.Attack) aim = new Vector2(duel.enemy.x * .67f - .39f, 1.15f);
+            if (phase == Phase.Finish)
+            {
+                fx.Music(duel.Won ? "win" : "lose", false);
+                if (duel.Won) { p.Victory(mission, book); fx.Emit(6, new Vector3(.6f, 1.6f, 1.3f), .6f); }
+                Draw();
+            }
+        }
+        void Fire(bool local)
+        {
+            int n = local ? p.rifle : duel.level.rival - 1;
+            var performer = local ? island.scout : island.rival;
+            performer.Pose("Firing Rifle", .035f, .19f);
+            fx.Emit(0, performer.Muzzle, .3f); fx.Sfx(n == 2 ? "cannon" : "rifle", .79f, n == 1 ? 1.3f : 1); fx.Sfx("bolt", .39f);
+            if (local)
+            {
+                kick = n == 2 ? .115f : n == 1 ? .052f : .08f;
+                if (duel.gun.reload > 0) { fx.Sfx("reload"); island.scout.Pose("Reloading", .1f, duel.gun.reload); }
+            }
+        }
+        void Impact(bool home, Vector2 pt, Hit hit, int dealt, Barrier block)
+        {
+            Vector3 pos = new Vector3(pt.x, pt.y, home ? 0 : Duel.Distance);
+            if (block != null) { island.Damage(block); pos.z = home ? .38f : Duel.Distance - 1; }
+            bool blast = hit == Hit.Blast;
+            if (blast) { fx.Emit(4, pos, .74f); fx.Sfx("boom", .92f); shake = .18f; fx.Buzz(); }
+            else if (block != null) { fx.Emit(block.kind == Prop.Crate ? 3 : 2, pos, .52f); fx.Sfx(block.kind == Prop.Crate ? "wood" : "debris", .58f); }
+            else if (hit == Hit.Miss) { fx.Emit(3, new Vector3(pt.x, 0, pos.z + 1), .23f); fx.Sfx("tap", .3f); }
+            if (dealt > 0)
+            {
+                (home ? island.scout : island.rival).Pose("Hit Reaction", .05f, .24f);
+                if (!blast) fx.Emit(1, pos, .28f);
+                fx.Sfx("ping", .28f, hit == Hit.Head ? 1.4f : 1);
+                if (home) { shake = .13f; fx.Buzz(); }
+            }
+            string caption = dealt > 0 ? (hit == Hit.Head ? "HEADSHOT  " : hit == Hit.Graze ? "GRAZE  " : hit == Hit.Critical ? "CRITICAL  " : blast ? "BLAST  " : "HIT  ") + "-" + dealt :
+             block != null ? (block.hp <= 0 ? "DESTROYED" : "COVER   " + block.hp) : home ? "DODGED" : "MISS";
+            Popup(caption, home ? Red : Gold, hit == Hit.Head || hit == Hit.Critical ? 3 : blast ? 1 : home && hit == Hit.Miss ? 5 : -1);
+        }
+        void Pickup(int amount, float x)
+        {
+            p.Collect(amount); island.Collect(x); fx.Emit(5, new Vector3(x, .6f, -.42f), .35f); fx.Sfx("ping", .45f, 1.2f); Popup("+$" + amount, Mint, -1);
+        }
+        void OpenChest()
+        {
+            if (!p.Open(out coins, out drop)) return;
+            island?.Dispose(); island = new Island(book); duel = null;
+            island.chest = island.Put("Reward chest", 0, 0, 0, 1.52f, 163); island.hinge = island.chest.Find("Hinge");
+            for (int i = -1; i <= 1; i++)
+            {
+                var cash = island.Put("Cash bundle", 0, 0, 0, 1);
+                cash.SetParent(island.chest, false);
+                cash.localPosition = new Vector3(i * .27f, .335f, .01f); cash.localScale = new Vector3(.38f, .29f, .59f);
+                cash.localRotation = Quaternion.Euler(0, i * 9, 0);
+            }
+            chestTime = 0; revealed = false; fx.Sfx("rustle"); Go(Page.Chest); ChestStep(0);
+        }
+        void Reveal()
+        {
+            if (revealed) return; revealed = true; chestTime = Mathf.Max(chestTime, 1.4f);
+            fx.Music("prize", false); fx.Sfx("ping"); fx.Emit(5, new Vector3(0, 1, 0), .9f);
+            Draw();
+        }
+        void ChestStep(float dt)
+        {
+            chestTime += dt; float t = chestTime;
+            float opening = Mathf.SmoothStep(0, 1, (t - .75f) * 2.8f);
+            island.chest.rotation = Quaternion.Euler(0, 163 + Mathf.Sin(t * 36) * 5 * Mathf.Clamp01(1 - t), 0);
+            island.hinge.localRotation = Quaternion.Euler(-103 * opening, 0, 0);
+            island.chest.position = Vector3.up * (Mathf.Sin(opening * Mathf.PI) * .19f);
+            cam.fieldOfView = 42; cam.transform.position = new Vector3(0, 1.88f, -4.9f + .65f * Mathf.Clamp01(t));
+            cam.transform.LookAt(Vector3.up * .93f);
+            if (!revealed && t >= 1.12f) Reveal();
+            if (revealed) counter.text = "+$" + Mathf.RoundToInt(coins * Mathf.Clamp01((t - 1) * 3));
+        }
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (u.Layout(cam)) { CancelPress(); Draw(); }
+            age += Time.unscaledDeltaTime; u.Animate(age); fx.Tick();
+            ReadInput();
+            if (island != null) island.Tick();
+            if (page == Page.Chest) ChestStep(dt);
+            if (page == Page.Results && duel.Won) counter.text = "+$" + Mathf.RoundToInt(book.missions[mission].reward * Mathf.Clamp01(age * 1.65f));
+            if (page != Page.Match || dt <= 0) return;
+            dt = Time.deltaTime; if (dt <= 0) return;
+            if (scoped)
+            {
+                still = pointer < 0 && trigger < 0 ? still + dt : 0;
+                if (!p.sticky && still > Mathf.Max(.55f, 1 / duel.gun.spec.rate + .1f)) scoped = false;
+            }
+            duel.Tick(dt, move); PoseActors(dt); CameraStep(dt); HudStep(dt);
+            if (Mathf.Abs(duel.player.speed) > .1f && (steps -= dt) <= 0) { steps = .24f; fx.Sfx("step", .36f); }
+            if (duel.phase == Phase.Finish && duel.left <= 0) Go(Page.Results);
+        }
+        void LateUpdate()
+        {
+            preview?.Tick();
+            if (island == null || duel == null) return;
+            island.scout.Align();
+            island.rival.Align();
+        }
+        void PoseActors(float dt)
+        {
+            bool finish = duel.phase == Phase.Finish;
+            island.scout.Update(duel.player, false, finish, duel.phase == Phase.Attack, dt);
+            island.rival.Update(duel.enemy, true, finish, duel.phase == Phase.Defense, dt);
+        }
+        void CameraStep(float dt)
+        {
+            var t = cam.transform; var phase = duel.phase; float x = duel.player.x;
+            viewX = Mathf.Lerp(viewX, x, 1 - Mathf.Exp(-12 * dt));
+            zoom = Mathf.Lerp(zoom, scoped ? 1 : 0, 1 - Mathf.Exp(-17 * dt));
+            if (scoped && zoom > .97f) zoom = 1;
+            bool dodge = phase == Phase.Hide || phase == Phase.Defense;
+            float intro = phase == Phase.Intro ? Mathf.SmoothStep(0, 1, duel.left / 2.1f) : 0;
+            var pos = new Vector3(viewX + (dodge ? 0 : .55f), dodge ? 3.15f : 2.1f, -4.45f) + intro * new Vector3(-1, 1.8f, -2);
+            var focus = new Vector3(viewX * .88f, dodge ? .92f : 1.36f, 2.9f);
+            float fov = dodge ? 56 : 49;
+            if (phase == Phase.Finish)
+            {
+                float u = Mathf.SmoothStep(0, 1, (2.25f - duel.left) * .82f);
+                float angle = Mathf.Lerp(-12, 164, u) * Mathf.Deg2Rad;
+                pos = new Vector3(x + Mathf.Sin(angle) * 3.45f, 1.46f, -Mathf.Cos(angle) * 3.45f);
+                focus = new Vector3(x, duel.Won ? 1.18f : .46f, 0); fov = 46;
+            }
+            var scopePos = new Vector3(aim.x, aim.y + kick, Duel.Distance - 7.35f);
+            kick = Mathf.MoveTowards(kick, 0, dt * .69f);
+            shake = Mathf.MoveTowards(shake, 0, dt);
+            var rotation = Quaternion.Slerp(Quaternion.LookRotation(focus - pos), Quaternion.identity, zoom);
+            var goal = Vector3.Lerp(pos, scopePos, zoom);
+            if (p.shake && shake > 0) goal += Random.insideUnitSphere * shake * .23f;
+            float smooth = phase == Phase.Intro && duel.left > 2.04f || zoom > .025f ? 1 : 1 - Mathf.Exp(-11 * dt);
+            t.position = Vector3.Lerp(t.position, goal, smooth); t.rotation = Quaternion.Slerp(t.rotation, rotation, smooth);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Lerp(fov, 44, zoom), smooth);
+        }
+    }
+}
