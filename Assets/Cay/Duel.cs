@@ -62,6 +62,7 @@ namespace Cay
     public class Duel
     {
         public const float Distance = 21;
+        public const float DodgeSpeed = 5.2f;
         public readonly Fighter player, enemy;
         public readonly List<Barrier> props = new();
         public readonly List<float> pickups = new();
@@ -143,7 +144,8 @@ namespace Cay
         void Switch(Phase next)
         {
             phase = next; left = next switch { Phase.Intro => 2.1f, Phase.Hide => 2.2f, Phase.Finish => 2.25f, _ => level.duration };
-            enemy.speed = player.speed = 0; enemy.crouch = false;
+            enemy.speed = 0; enemy.crouch = false;
+            if (next != Phase.Defense) player.speed = 0;
             player.crouch = next == Phase.Hide || next == Phase.Defense;
             if (next == Phase.Attack) { plan = round == 0 ? 1.25f : .48f; destination = enemy.x; duck = 0; }
             if (next == Phase.Defense) { round++; SetTarget(); }
@@ -156,6 +158,7 @@ namespace Cay
         }
         public void Tick(float dt, float move)
         {
+            if (dt <= 0) return;
             left = Mathf.Max(0, left - dt);
             if (settling) Settle(dt);
             if (phase == Phase.Finish) return;
@@ -164,8 +167,23 @@ namespace Cay
             if (phase == Phase.Hide || phase == Phase.Defense)
             {
                 float prev = player.x;
-                player.x = Mathf.Clamp(player.x + Mathf.Clamp(move, -1, 1) * dt * 3.65f, -3.35f, 3.35f);
-                player.speed = (player.x - prev) / dt;
+                // Integrate the short acceleration ramp even on a long frame.
+                float target = Mathf.Clamp(move, -1, 1) * DodgeSpeed;
+                float remaining = dt, velocity = player.speed, travel = 0;
+                if (velocity * target < 0)
+                {
+                    // Brake through zero before accelerating in the new direction.
+                    float brake = Mathf.Min(remaining, Mathf.Abs(velocity) / 136);
+                    velocity = Mathf.MoveTowards(velocity, 0, 136 * brake);
+                    travel = (player.speed + velocity) * .5f * brake;
+                    remaining -= brake;
+                }
+                float accel = target == 0 ? 104 : 88;
+                float ramp = Mathf.Min(remaining, Mathf.Abs(target - velocity) / accel);
+                float nextSpeed = Mathf.MoveTowards(velocity, target, accel * remaining);
+                travel += (velocity + nextSpeed) * .5f * ramp + target * (remaining - ramp);
+                player.x = Mathf.Clamp(prev + travel, -3.35f, 3.35f);
+                player.speed = Mathf.Abs(player.x) >= 3.35f ? 0 : nextSpeed;
                 for (int i = pickups.Count - 1; i >= 0; i--) if (Mathf.Abs(player.x - pickups[i]) < .39f)
                     {
                         float x = pickups[i]; pickups.RemoveAt(i); claimed += 20; pickup?.Invoke(20, x);

@@ -8,6 +8,9 @@ namespace Cay
         public Vector3 Muzzle => rifle.position + rifle.rotation * new Vector3(-.57f, .13f, 0);
         readonly Transform torso;
         readonly RifleGrip grip;
+        readonly Footwork feet;
+        bool duck;
+        float transition;
         string pose;
         float hold;
         public Performer(CayBook book, Transform parent, int actor, int weapon, bool helm, bool vest)
@@ -20,6 +23,8 @@ namespace Cay
             torso = Bone(HumanBodyBones.Chest) ?? Bone(HumanBodyBones.Spine);
             rifle = Object.Instantiate(book.Model(book.items[weapon].model), root).transform;
             rifle.localScale = Vector3.one * (weapon == 2 ? .581f : .639f);
+            feet = root.gameObject.AddComponent<Footwork>();
+            feet.Initialize(anim);
             grip = root.gameObject.AddComponent<RifleGrip>();
             grip.Initialize(anim, rifle, head, torso, actor, weapon);
             if (helm) Attach(book.Model("Protective helmet"), head, new Vector3(0, actor == 3 ? .053f : .031f, .009f), new Vector3(.282f, .278f, .318f));
@@ -43,6 +48,8 @@ namespace Cay
             if (name == pose && lockFor == 0) return;
             pose = name;
             hold = lockFor;
+            anim.speed = 1;
+            feet.Pose(name);
             grip.Pose(name);
             anim.CrossFadeInFixedTime(name, blend, 0, 0);
         }
@@ -55,11 +62,35 @@ namespace Cay
                 Pose(f.health > 0 ? "Victory Idle" : "Death", .1f);
                 rifle.gameObject.SetActive(false); return;
             }
-            if ((hold -= dt) > 0) return;
             float v = away ? -f.speed : f.speed;
-            string state = f.crouch ? "Idle Crouching" : attacking ? "Rifle Aiming Idle" : "Rifle Idle";
-            if (Mathf.Abs(v) > .05f) state = (f.crouch ? "Crouch Walk Strafe " : Mathf.Abs(v) > 1.8f ? "Run " : "Strafe ") + (v > 0 ? "Right" : "Left");
-            Pose(state);
+            float speed = Mathf.Abs(v);
+            bool moving = speed > .035f;
+            if (duck != f.crouch)
+            {
+                duck = f.crouch;
+                transition = duck ? .28f : .32f;
+                hold = 0;
+            }
+            feet.Travel(v, duck);
+            // A hit can play over moving legs. Input and foot placement keep running.
+            if ((hold -= dt) > 0) return;
+            if (moving)
+            {
+                transition = 0;
+                string step = duck ? "Crouch Walk Strafe " : speed > 1.8f ? "Run " : "Strafe ";
+                string state = step + (v > 0 ? "Right" : "Left");
+                Pose(state, .085f);
+                float duration = duck ? 1 : speed > 1.8f ? .5f : v > 0 ? 46f / 30 : 31f / 30;
+                anim.speed = Mathf.Clamp(duration * speed / Footwork.CycleLength(speed), .4f, 2.65f);
+                return;
+            }
+            if ((transition -= dt) > 0)
+            {
+                Pose(duck ? "Stand To Crouch" : "Crouch To Standing With Rifle", .08f);
+                anim.speed = duck ? 1.85f : 1.65f;
+                return;
+            }
+            Pose(duck ? "Idle Crouching" : attacking ? "Rifle Aiming Idle" : "Rifle Idle");
         }
         public void Align() => Align(Time.deltaTime);
         public void Align(float dt)

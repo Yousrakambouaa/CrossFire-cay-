@@ -1,0 +1,14 @@
+Start
+A0R0 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A0R1 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A0R2 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A1R0 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A1R1 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A1R2 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A2R0 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A2R1 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A2R2 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A3R0 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A3R1 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+A3R2 both roles | sole range 0.0000 to 0.0465 | planted step 0.0001 | grip drift 0.00000 m
+DONE

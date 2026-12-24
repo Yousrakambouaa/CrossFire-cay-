@@ -6,7 +6,7 @@ namespace Cay
 {
     public partial class CayGame
     {
-        bool rebase;
+        bool rebase, directionButton;
         void OnEnable() => EnhancedTouchSupport.Enable();
         void OnDisable()
         {
@@ -78,17 +78,39 @@ namespace Cay
             if (held != null) { held.down = true; return; }
             if (page != Page.Match) return;
             if (duel.phase == Phase.Attack && !scoped) { Scope(); entering = true; }
-            else if (duel.phase == Phase.Hide || duel.phase == Phase.Defense) move = at.y > H - (u.Wide ? 92 : 150) ? (at.x > u.Center ? 1 : -1) : 0;
+            else if (duel.phase == Phase.Hide || duel.phase == Phase.Defense)
+            {
+                directionButton = at.y > H - (u.Wide ? 92 : 150) && (!u.Wide || at.x < 180 || at.x > u.W - 180);
+                move = directionButton ? (at.x > u.Center ? 1 : -1) : 0;
+            }
         }
         public void Drag(int id, Vector2 at)
         {
             if (id != pointer) return;
-            if (rebase) { rebase = false; start = last = at; if (!scoped) distance = 0; return; }
+            if (rebase)
+            {
+                rebase = false; start = last = at;
+                if (!scoped)
+                {
+                    distance = 0;
+                    if (!directionButton && move != 0)
+                        start.x -= Mathf.Sign(move) * Mathf.Lerp(2, 23, Mathf.Abs(move)) / u.shortScale;
+                }
+                return;
+            }
             Vector2 delta = (at - last) * u.shortScale; distance += delta.magnitude; last = at;
             if (held != null) { held.down = held.bounds.Contains(at); return; }
             if (page != Page.Match) return;
             if (scoped) Aim(new Vector2(delta.x, -delta.y) * .012f);
-            else if (distance > 5) move = Mathf.Clamp((at.x - start.x) * u.shortScale / 42, -1, 1);
+            else if (duel.phase == Phase.Hide || duel.phase == Phase.Defense)
+            {
+                if (directionButton && Mathf.Abs(at.x - start.x) * u.shortScale < 12) return;
+                directionButton = false;
+                // A floating origin bounds the distance to reverse after a long swipe.
+                float dx = (at.x - start.x) * u.shortScale;
+                if (Mathf.Abs(dx) > 23) start.x = at.x - Mathf.Sign(dx) * 23 / u.shortScale;
+                move = Mathf.Sign(dx) * Mathf.InverseLerp(2, 23, Mathf.Abs(dx));
+            }
         }
         public void Release(int id, Vector2 at)
         {

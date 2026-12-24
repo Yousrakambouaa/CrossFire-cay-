@@ -198,7 +198,9 @@ namespace Cay
         }
         void PhaseChange(Phase phase)
         {
-            scoped = false; CancelPress(); popupTime = 0;
+            scoped = false;
+            if (phase != Phase.Defense) CancelPress(); // Keep a held dodge through the warning.
+            popupTime = 0;
             fx.Music(phase == Phase.Defense || phase == Phase.Hide ? "danger" : "duel");
             if (phase == Phase.Attack) aim = new Vector2(duel.enemy.x * .67f - .39f, 1.15f);
             if (phase == Phase.Finish)
@@ -312,7 +314,13 @@ namespace Cay
                 if (!p.sticky && still > 1.15f) scoped = false;
             }
             duel.Tick(dt, move); island.Tick(); PoseActors(dt); CameraStep(dt); HudStep(dt);
-            if (Mathf.Abs(duel.player.speed) > .1f && (steps -= dt) <= 0) { steps = .24f; fx.Sfx("step", .36f); }
+            float speed = Mathf.Abs(duel.player.speed);
+            if (speed < .1f) steps = 0;
+            else if ((steps -= dt * speed / Footwork.CycleLength(speed)) <= 0)
+            {
+                steps += .5f;
+                fx.Sfx("step", .36f);
+            }
             if (duel.phase == Phase.Finish && duel.left <= 0) Go(Page.Results);
         }
         void LateUpdate()

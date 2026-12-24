@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossfire Cay | Movement review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1923;color:#f2f6f7;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1020px;margin:auto;padding:36px 18px}
+header{border-top:4px solid #ffbc36;padding-top:18px}
+h1,h2{font-style:italic;letter-spacing:-.035em;line-height:1.1;margin:10px 0 16px}
+h1{font-size:clamp(30px,5vw,48px)}
+section{margin:36px 0;border-top:1px solid #354a59;padding-top:20px}
+label,small,summary{color:#91e4c8;text-transform:uppercase;letter-spacing:.09em;font-weight:750;font-size:12px}
+a{color:#ffbc36}
+button,select{border:1px solid #577285;padding:10px 14px;background:#203445;color:white;font:inherit;border-radius:5px}
+select{display:block;min-height:44px;margin-top:6px}
+button{background:#ffbc36;color:#0d1923;font-weight:bold;min-width:86px;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.pair{max-width:720px;margin:auto}
+img{display:block;width:100%;height:auto;margin:8px 0 16px;border-radius:5px}
+input{accent-color:#ffbc36;flex:1;min-width:130px}
+p{color:#c6d3dc;max-width:75ch}
+output{font-variant-numeric:tabular-nums;min-width:78px}
+.roles{display:flex;justify-content:space-around}
+</style>
+<main>
+<header><small>Crossfire Cay &nbsp; / &nbsp; Unity Play Mode</small><h1>Movement review</h1>
+<p>Scout with Tidewatch. Both views follow the same live battle. The inspection cameras isolate each fighter so walls and pickups leave the boots visible.</p></header>
+<div class="pair">
+<div class="roles"><small>Player</small><small>Opponent</small></div>
+<img id="motion" width="720" height="400" alt="Scout on both sides of the arena" src="Frames/A0R0Pair39.jpg">
+<div class="row"><button id="toggle">Play</button><input id="scrub" aria-label="Frame" type="range" min="0" max="148" value="39"><output id="frame"></output>
+<select id="speed" aria-label="Playback speed"><option value="30">1×</option><option value="15">½×</option><option value="7.5">¼×</option></select></div>
+<small id="action"></small>
+</div>
+<section><h2>Check both sides</h2>
+<p>Choose a loadout and a moment from the same sequence. Each rifle uses a different inspection angle.</p>
+<div class="row">
+<label>Character<select id="actor"><option>Scout</option><option>Rook</option><option>Brick</option><option>Viper</option></select></label>
+<label>Rifle<select id="gun"><option>Tidewatch</option><option>Reef Runner</option><option>Sunbreaker</option></select></label>
+<label>Movement<select id="pose"><option value="9">Strafe</option><option value="13">Run right</option><option value="18">Run left</option><option value="29">Lower into cover</option><option value="34">Crouch</option><option value="39">Low step left</option><option value="45">Low step right</option><option value="51">Stand up</option><option value="91">Reverse under fire</option><option value="110">Quick reversal</option><option value="144">Aim</option></select></label></div>
+<div class="pair"><div class="roles"><small>Player</small><small>Opponent</small></div><img id="pair" width="720" height="400" alt="Selected character and rifle on both sides"></div></section>
+<section><h2>Before and after</h2>
+<label>Animation<select id="take"><option value="IdleCrouching13">Crouch</option><option value="IdleCrouching24">Crouch in profile</option><option value="CrouchWalkStrafeLeft13">Left step</option><option value="CrouchWalkStrafeRight13">Right step</option><option value="CrouchToStandingWithRifle5">Standing up</option></select></label>
+<p>Original clips sampled in place. The revised lateral clips include arena travel to drive the steps.</p>
+<small>Before</small><img id="before" alt="Original clips">
+<small>After</small><img id="after" alt="Revised clips with foot placement"></section>
+<section><h2>Gameplay camera</h2><img src="Arena.png" alt="Dodging during enemy fire">
+<p><a href="contacts.txt">Foot and wrist measurements</a> · <a href="README.md">Test notes</a></p></section>
+</main>
+<script>
+const el=id=>document.getElementById(id), scrub=el('scrub'), toggle=el('toggle')
+const frames=Array.from({length:149},(_,n)=>{let pic=new Image();pic.src='Frames/A0R0Pair'+n+'.jpg';return pic})
+let active=false,t0=0
+function show(){
+ const n=Number(scrub.value)
+ el('frame').textContent=(n+1)+' / 149'
+ el('motion').src=frames[n].src
+ el('action').textContent=n<23?'Standing strafe and run':n<36?'Lower into cover':n<48?'Crouched reversal':n<64?'Stand and aim':n<76?'Take cover':n<119?'Dodge and reverse':n<131?'Swipe reversal':'Return to aim'
+}
+function tick(t){
+ if(!active)return
+ const delta=Math.floor((t-t0)*el('speed').value/1000)
+ if(delta>0){scrub.value=(Number(scrub.value)+delta)%frames.length;t0+=delta*1000/el('speed').value;show()}
+ requestAnimationFrame(tick)
+}
+toggle.onclick=()=>{active=!active;toggle.textContent=active?'Pause':'Play';if(active){t0=performance.now();requestAnimationFrame(tick)}}
+scrub.oninput=()=>{if(active)toggle.click();show()}
+function update(){
+ el('pair').src='Frames/A'+el('actor').selectedIndex+'R'+el('gun').selectedIndex+'Pair'+el('pose').value+'.jpg'
+ for(const id of ['before','after'])el(id).src=id+'/'+el('take').value+'.png'
+}
+for(const id of ['actor','gun','pose','take'])el(id).onchange=update
+show();update()
+</script>
+</html>

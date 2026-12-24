@@ -1,0 +1,96 @@
+Starting
+PHome Home 450x900
+PCampaign Campaign 450x900
+PCrew Crew 450x900
+PStore Store 450x900
+PConfirm Confirm 450x900
+PArmory Armory 450x900
+PASS home settings P
+PSettings Settings 450x900
+PASS orientation cycle 1
+PASS orientation cycle 2
+PASS orientation cycle 3
+PReset Reset 450x900
+PChest Chest 450x900
+PPrize Chest 450x900
+PASS chest P
+PIntro Match 450x900
+PAttack Match 450x900
+PScope Match 450x900
+PASS centered P
+PASS fire P
+PPause Pause 450x900
+PPausedSettings Settings 450x900
+PASS resume P
+PHide Match 450x900
+PASS movement P
+PDefense Match 450x900
+PWin Results 450x900
+PASS win P
+PResultTurn Results 800x600
+PASS result rotation P
+PLoss Results 450x900
+PASS loss P
+LHome Home 900x450
+LCampaign Campaign 900x450
+LCrew Crew 900x450
+LStore Store 900x450
+Equipment1 Store 900x450
+Equipment2 Store 900x450
+Equipment3 Store 900x450
+Equipment4 Store 900x450
+Equipment5 Store 900x450
+LConfirm Confirm 900x450
+LArmory Armory 900x450
+PASS home settings L
+LSettings Settings 900x450
+PASS orientation cycle 1
+PASS orientation cycle 2
+PASS orientation cycle 3
+LReset Reset 900x450
+LChest Chest 900x450
+LPrize Chest 900x450
+PASS chest L
+LIntro Match 900x450
+LAttack Match 900x450
+LScope Match 900x450
+PASS centered L
+PASS fire L
+LPause Pause 900x450
+LPausedSettings Settings 900x450
+PASS resume L
+LHide Match 900x450
+PASS movement L
+LDefense Match 900x450
+LWin Results 900x450
+PASS win L
+LResultTurn Results 600x800
+PASS result rotation L
+LLoss Results 900x450
+PASS loss L
+Safe800Home Home 800x600
+Safe800Store Store 800x600
+Safe800Settings Settings 800x600
+Safe800Crew Crew 800x600
+Safe600Home Home 600x800
+Safe600Store Store 600x800
+Safe600Settings Settings 600x800
+Safe600Crew Crew 600x800
+Safe1000Home Home 1000x450
+Safe1000Store Store 1000x450
+Safe1000Settings Settings 1000x450
+Safe1000Crew Crew 1000x450
+TabletScope Match 600x800
+RotatedPortrait Match 450x1000
+PASS held aim across rotation
+PASS portrait sensitivity
+RotatedLandscape Match 1000x450
+PASS three shots, ammo and sensitivity
+RotatedPause Pause 450x800
+PASS pause stays frozen
+PASS held movement across rotation
+RotatedDefense Match 450x900
+PASS defense preserved
+RotatedReward Chest 450x900
+PASS rotation credits once
+DONE
