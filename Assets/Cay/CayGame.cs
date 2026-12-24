@@ -36,6 +36,7 @@ namespace Cay
         }
         void Awake()
         {
+            Canvas.willRenderCanvases += UpdateThreatLine;
             cam = Camera.main; p = Profile.Read(); mission = p.stage - 1;
             fx = new Feedback(book, p, NewBus()); u = new InkUI(book, cam);
             ApplyOrientation(); Quality(); Home();
@@ -128,6 +129,7 @@ namespace Cay
         }
         void OnDestroy()
         {
+            Canvas.willRenderCanvases -= UpdateThreatLine;
 #if UNITY_ANDROID && !UNITY_EDITOR
             ReleaseRotationSensor();
 #endif
@@ -193,7 +195,7 @@ namespace Cay
             island.Battle(p, duel);
             duel.changed = PhaseChange; duel.impact = Impact; duel.pickup = Pickup; duel.fire = Fire;
             duel.splashImpact = (block, point) => island.Damage(block, point, true);
-            scoped = false; zoom = kick = shake = viewX = 0; hp = duel.player.health; enemyHp = duel.enemy.health;
+            reloadDelay = 0; scoped = false; zoom = kick = shake = viewX = 0; hp = duel.player.health; enemyHp = duel.enemy.health;
             aim = new Vector2(0, 1.23f); Go(Page.Match); PhaseChange(Phase.Intro); PoseActors(.01f); CameraStep(.01f);
         }
         void PhaseChange(Phase phase)
@@ -210,28 +212,32 @@ namespace Cay
                 Draw();
             }
         }
+        float reloadDelay;
         void Fire(bool local)
         {
-            int n = local ? p.rifle : duel.level.rival - 1;
+            int n = local ? p.rifle : duel.enemyRifle;
             var performer = local ? island.scout : island.rival;
-            performer.Pose("Firing Rifle", .035f, .19f);
-            fx.Emit(0, performer.Muzzle, .3f); fx.Sfx(n == 2 ? "cannon" : "rifle", .79f, n == 1 ? 1.3f : 1); fx.Sfx("bolt", .39f);
+            float impulse = book.combat.recoil[n] / .08f;
+            performer.Sight(new Vector3(duel.ShotPoint.x, duel.ShotPoint.y, local ? Duel.Distance : 0));
+            performer.Fire(impulse);
+            performer.Align(0);
+            fx.Emit(0, performer.Muzzle, .3f * Mathf.Sqrt(impulse)); fx.Sfx(n == 2 ? "cannon" : "rifle", .79f, n == 1 ? 1.3f : 1); fx.Sfx("bolt", .39f);
             if (local)
             {
-                kick = n == 2 ? .115f : n == 1 ? .052f : .08f;
-                if (duel.gun.reload > 0) { fx.Sfx("reload"); island.scout.Pose("Reloading", .1f, duel.gun.reload); }
+                kick = book.combat.recoil[n];
+                if (duel.gun.reload > 0) reloadDelay = .17f;
             }
         }
         void Impact(bool home, Vector2 pt, Hit hit, int dealt, Barrier block)
         {
             Vector3 pos = new Vector3(pt.x, pt.y, home ? 0 : Duel.Distance);
-            if (block != null) { island.Damage(block, pt); pos.z = home ? .38f : Duel.Distance - 1; }
+            if (block != null) { island.Damage(block, pt, false, duel.ImpactScale); pos.z = block.Z; }
             bool blast = hit == Hit.Blast;
             if (blast) { fx.Emit(4, pos, .36f); fx.Sfx("boom", .92f); shake = .12f; fx.Buzz(); }
             else if (block != null)
             {
                 bool wood = block.kind == Prop.Crate;
-                fx.Sfx(wood ? "wood" : "tap", .56f, wood ? 1.14f : .72f);
+                fx.Sfx(wood ? "wood" : "tap", .56f * duel.ImpactScale, wood ? 1.14f : .72f);
                 if (block.hp == 0)
                 {
                     fx.Sfx(wood ? "rustle" : "debris", .63f, wood ? .83f : .68f);
@@ -240,14 +246,18 @@ namespace Cay
                 }
             }
             else if (hit == Hit.Miss) { fx.Emit(3, new Vector3(pt.x, 0, pos.z + 1), .23f); fx.Sfx("tap", .3f); }
-            if (dealt > 0)
+            var victim = home ? duel.player : duel.enemy;
+            bool guarded = victim.absorbed > 0;
+            bool fatal = victim.health <= 0;
+            bool heavy = dealt >= book.combat.heavyHit;
+            if (dealt > 0 || guarded)
             {
-                (home ? island.scout : island.rival).Pose("Hit Reaction", .05f, .24f);
-                if (!blast) fx.Emit(1, pos, .28f);
-                fx.Sfx("ping", .28f, hit == Hit.Head ? 1.4f : 1);
-                if (home) { shake = .13f; fx.Buzz(); }
+                if (!fatal) (home ? island.scout : island.rival).Pose("Hit Reaction", guarded ? .085f : .04f, blast ? .32f : guarded ? .11f : heavy ? .24f : .145f);
+                if (!blast) fx.Emit(1, pos, (guarded ? .13f : heavy ? .29f : .21f) * duel.ImpactScale);
+                fx.Sfx(guarded ? "tap" : "ping", guarded ? .5f : .28f, guarded ? 1.6f : hit == Hit.Head ? 1.4f : 1);
+                if (home) { shake = blast ? .12f : heavy ? .095f : .05f; fx.Buzz(); }
             }
-            string caption = dealt > 0 ? (hit == Hit.Head ? "HEADSHOT  " : hit == Hit.Graze ? "GRAZE  " : hit == Hit.Critical ? "CRITICAL  " : blast ? "BLAST  " : "HIT  ") + "-" + dealt :
+            string caption = dealt > 0 || guarded ? (fatal ? "K.O.  " : guarded ? (hit == Hit.Head ? "HELMET  " : "ARMOR  ") : hit == Hit.Head ? "HEADSHOT  " : hit == Hit.Graze ? "GRAZE  " : hit == Hit.Critical ? "CRITICAL  " : blast ? "BLAST  " : "HIT  ") + "-" + dealt :
              block != null ? (block.hp <= 0 ? "DESTROYED" : "COVER   " + block.hp) : home ? "DODGED" : "MISS";
             Popup(caption, home ? Red : Gold, hit == Hit.Head || hit == Hit.Critical ? 3 : blast ? 1 : home && hit == Hit.Miss ? 5 : -1);
         }
@@ -330,8 +340,15 @@ namespace Cay
         void PoseActors(float dt)
         {
             bool finish = duel.phase == Phase.Finish;
+            if (reloadDelay > 0 && (reloadDelay -= dt) <= 0 && duel.gun.reload > 0 && !finish)
+            {
+                fx.Sfx("reload"); island.scout.Pose("Reloading", .08f, duel.gun.reload);
+            }
+            island.scout.Sight(duel.phase == Phase.Attack && duel.gun.reload <= 0 ? new Vector3(aim.x, aim.y + kick, Duel.Distance) : null);
+            bool aiming = duel.phase == Phase.Defense || (duel.phase == Phase.Hide && duel.left <= .25f);
+            island.rival.Sight(aiming ? new Vector3(duel.mark.x, duel.mark.y, 0) : null);
             island.scout.Update(duel.player, false, finish, duel.phase == Phase.Attack, dt);
-            island.rival.Update(duel.enemy, true, finish, duel.phase == Phase.Defense, dt);
+            island.rival.Update(duel.enemy, true, finish, aiming, dt);
         }
         void CameraStep(float dt)
         {
@@ -357,10 +374,12 @@ namespace Cay
                     focus += right * (u * Mathf.Clamp((this.u.screenCenter.x - W + 440) / H, .05f, .3f) * 2.8f);
                 }
             }
-            var scopePos = new Vector3(aim.x, aim.y + kick, Duel.Distance - 7.35f);
+            var target = new Vector3(aim.x, aim.y + kick, Duel.Distance);
+            var sight = (target - duel.Origin(false)).normalized;
+            var scopePos = target - sight * 7.35f;
             kick = Mathf.MoveTowards(kick, 0, dt * .69f);
             shake = Mathf.MoveTowards(shake, 0, dt);
-            var rotation = Quaternion.Slerp(Quaternion.LookRotation(focus - pos), Quaternion.identity, zoom);
+            var rotation = Quaternion.Slerp(Quaternion.LookRotation(focus - pos), Quaternion.LookRotation(sight), zoom);
             var goal = Vector3.Lerp(pos, scopePos, zoom);
             // Pass over the near course during the short scope transition.
             if (phase == Phase.Attack && zoom > .01f && zoom < 1) goal.y += Mathf.SmoothStep(0, .93f, Mathf.Clamp01(1 - Mathf.Abs(goal.z - .88f) / 4));

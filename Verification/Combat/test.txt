@@ -1,0 +1,49 @@
+Starting
+PASS blast near 71, far 34, shielded 11, outside 0
+PASS Tidewatch damage and cadence
+PASS clean miss
+PASS Reef Runner damage and cadence
+PASS clean miss
+PASS Sunbreaker damage and cadence
+PASS clean miss
+PASS equipped protection
+PASS no late correction
+PASS no late correction
+PASS open lane timing avoids damage
+PASS defense stack -1
+PASS enemy fire removed cover before damaging player
+PASS incoming damage through opening
+PASS defense stack 1
+PASS enemy fire removed cover before damaging player
+PASS incoming damage through opening
+PASS AI independently reached and crouched at both flanks
+PASS enemy behind stack 0
+PASS gap and settled crate 0
+PASS exposed torso 0
+PASS player behind stack 0
+PASS muzzle error 0 degrees
+PASS committed shot 0
+HP 110 to 110
+PASS enemy behind stack 1
+PASS falling crate intercepts rapid follow-up
+PASS gap and settled crate 1
+PASS exposed torso 1
+PASS player behind stack 1
+PASS muzzle error 0 degrees
+PASS committed shot 1
+HP 105 to 105
+PASS enemy behind stack 2
+PASS gap and settled crate 2
+PASS exposed torso 2
+PASS player behind stack 2
+PASS muzzle error 0.02797646 degrees
+PASS committed shot 2
+HP 140 to 140
+PASS enemy behind stack 3
+PASS gap and settled crate 3
+PASS exposed torso 3
+PASS player behind stack 3
+PASS muzzle error 0 degrees
+PASS committed shot 3
+HP 118 to 118
+DONE

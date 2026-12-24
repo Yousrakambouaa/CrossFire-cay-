@@ -112,9 +112,15 @@ namespace Cay
             popupTime -= dt; notice.enabled = popupTime > 0; word.enabled = popupTime > 0 && word.texture;
             notice.rectTransform.anchoredPosition = new Vector2(X, u.Wide ? -69 - 20 * popupTime : -u.mid + 142 - 36 * popupTime);
             laser.enabled = reticle.enabled = danger;
-            if (danger)
+        }
+        // Refresh after the arm solve so the warning starts on the current muzzle.
+        void UpdateThreatLine()
+        {
+            if (page == Page.Match && duel.phase == Phase.Defense)
             {
-                var a = Project(new Vector3(duel.enemy.x, 1.4f, Duel.Distance)); var z = Project(new Vector3(duel.mark.x, duel.mark.y, 0));
+                var a = Project(island.rival.Muzzle);
+                duel.TraceRay(true, duel.mark, out var at);
+                var z = Project(at);
                 var d = z - a;
                 laser.rectTransform.anchoredPosition = Vector2.Scale((a + z) / 2, new Vector2(1, -1));
                 laser.rectTransform.sizeDelta = new Vector2(duel.Locked ? 5 : 2, d.magnitude);

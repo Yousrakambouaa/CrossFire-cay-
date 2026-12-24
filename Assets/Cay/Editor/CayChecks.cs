@@ -98,7 +98,7 @@ namespace Cay
             while (d.phase != Phase.Attack) d.Tick(.1f, 0);
             var barrel = d.props.First(x => !x.home && x.kind == Prop.Barrel); d.enemy.x = barrel.x + .5f;
             d.Shoot(new Vector2(barrel.x, .6f));
-            Check(d.enemy.max - d.enemy.health == Duel.Splash(b.blastDamage, .5f, b.blastRadius), "blast once"); Log("PASS cover removal and single barrel event");
+            Check(d.enemy.max - d.enemy.health == Duel.Splash(b.blastDamage, Vector2.Distance(new Vector2(barrel.x, barrel.Z), new Vector2(d.enemy.x, Duel.Distance)), b.blastRadius), "blast once"); Log("PASS cover removal and single barrel event");
         }
         static IEnumerator Play(CayGame g)
         {

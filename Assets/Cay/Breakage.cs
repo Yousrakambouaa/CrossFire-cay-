@@ -140,12 +140,12 @@ namespace Cay
             lip.transform.position += new Vector3(0, -.014f, .002f);
             lip.GetComponent<MeshRenderer>().sharedMaterial = grain;
         }
-        public void Burst(Barrier b, Vector2 point, float z, bool secondary)
+        public void Burst(Barrier b, Vector2 point, float z, bool secondary, float intensity = 1)
         {
             bool wood = b.kind == Prop.Crate, fire = b.kind == Prop.Barrel, broken = b.hp == 0;
             Vector3 center = new(b.x, b.bottom + b.height * .5f, z);
             Vector3 origin = new(point.x, point.y, z - (Island.Depth(b) * .5f + .012f));
-            int count = secondary ? 3 : broken ? (wood ? 16 : 11) : 6;
+            int count = secondary ? 3 : broken ? (wood ? 16 : 11) : Mathf.RoundToInt(6 * intensity);
             if (pieces.Length < 40) count = (count + 1) / 2;
             for (int i = 0; i < count; i++)
             {

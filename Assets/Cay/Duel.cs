@@ -11,6 +11,10 @@ namespace Cay
         public Prop kind;
         public bool home, flank;
         public float x, width, height, bottom, fallSpeed;
+        // Leave room for bent knees behind the deeper stacks.
+        public float Z => home ? (flank ? 1.19f : .88f) : Duel.Distance - (flank ? 1.19f : .66f);
+        public float Depth => kind == Prop.Wall ? width * .3824f : kind == Prop.Barrel ? .78f : flank ? width * .6778f : .6778f;
+        public Bounds Volume => new Bounds(new Vector3(x, bottom + height * .5f, Z), new Vector3(width, height, Depth));
         public float Top => bottom + height;
         public int hp, max;
         public bool Contains(Vector2 p) => hp > 0 && Mathf.Abs(x - p.x) <= width * .5f && p.y >= bottom && p.y < Top;
@@ -26,7 +30,9 @@ namespace Cay
         public int health, max;
         public float bodyGuard, headGuard;
         public float Head => crouch ? 1.08f : 1.64f;
-        public Fighter(int hp) { health = max = hp; }
+        readonly CombatRules rules;
+        public int absorbed;
+        public Fighter(int hp, CombatRules rules = null) { health = max = hp; this.rules = rules ?? new CombatRules(); }
         public Hit Zone(Vector2 aim)
         {
             float dx = Mathf.Abs(aim.x - x), y = aim.y;
@@ -37,8 +43,11 @@ namespace Cay
         }
         public int Hurt(int power, Hit zone)
         {
-            float scale = zone switch { Hit.Graze => .42f, Hit.Body => 1, Hit.Critical => 1.36f, Hit.Head => 2, Hit.Blast => 1, _ => 0 };
-            int damage = Mathf.Min(health, Mathf.RoundToInt(power * scale * (1 - (zone == Hit.Head ? headGuard : bodyGuard))));
+            float raw = power * rules.Factor(zone);
+            float guard = zone == Hit.Head ? headGuard : bodyGuard;
+            int reduced = Mathf.RoundToInt(raw * (1 - Mathf.Clamp01(guard)));
+            absorbed = Mathf.RoundToInt(raw) - reduced;
+            int damage = Mathf.Min(health, reduced);
             health -= damage; return damage;
         }
     }
@@ -55,7 +64,7 @@ namespace Cay
         }
         public bool Fire()
         {
-            if (cool > 0 || reload > 0 || ammo <= 0) return false;
+            if (cool > .00001f || reload > 0 || ammo <= 0) return false;
             cool = 1 / spec.rate; if (--ammo == 0) reload = spec.reload; return true;
         }
     }
@@ -73,7 +82,35 @@ namespace Cay
         public int shots, round, claimed;
         public float left, shotIn;
         public Vector2 mark;
-        public bool Locked => phase == Phase.Defense && shotIn <= .45f;
+        public const float Lane = 4.72f;
+        public bool Locked => phase == Phase.Defense && shotIn <= commitment;
+        public float ImpactScale { get; private set; } = 1;
+        public Vector2 ShotPoint { get; private set; }
+        public readonly int enemyRifle;
+        public readonly Magazine enemyGun;
+        readonly float skill;
+        float reaction, commitment, sampleIn, lastSeen;
+        Vector2 observed, drift, aimVelocity;
+        public Vector3 Origin(bool home) => new Vector3((home ? enemy.x : player.x) + (home ? -.12f : .12f), 1.44f, home ? Distance : 0);
+        public Barrier Trace(bool home, Vector2 at, out Vector2 contact)
+        {
+            var block = TraceRay(home, at, out var point);
+            contact = point;
+            return block;
+        }
+        public Barrier TraceRay(bool home, Vector2 at, out Vector3 contact)
+        {
+            Vector3 start = Origin(home), end = new Vector3(at.x, at.y, home ? 0 : Distance);
+            var ray = new Ray(start, end - start);
+            float nearest = Distance * 2;
+            Barrier first = null; contact = end;
+            foreach (var b in props)
+            {
+                if (b.home != home || b.hp <= 0 || !b.Volume.IntersectRay(ray, out float t) || t >= nearest) continue;
+                nearest = t; first = b; contact = ray.GetPoint(t);
+            }
+            return first;
+        }
         public Action<Phase> changed;
         public Action<bool, Vector2, Hit, int, Barrier> impact;
         public Action<int, float> pickup;
@@ -82,14 +119,18 @@ namespace Cay
         readonly System.Random random;
         readonly CayBook book;
         readonly int power;
-        float plan, destination, duck, offset;
+        float plan, destination, duck;
         float Roll() => (float)random.NextDouble();
         public Duel(CayBook data, Profile p, int mission, int seed)
         {
             book = data; level = data.missions[mission]; random = new System.Random(seed);
-            player = new Fighter(data.hp[p.actor] + (p.vest ? 8 * p.bags[4].Rank : 0));
+            player = new Fighter(data.hp[p.actor] + (p.vest ? data.combat.vestHealth * p.bags[4].Rank : 0), data.combat);
             player.bodyGuard = p.vest ? p.Guard(data, 4) : 0; player.headGuard = p.helmet ? p.Guard(data, 3) : 0;
-            enemy = new Fighter(level.health); gun = new Magazine(data.items[p.rifle]); power = p.Power(data, p.rifle);
+            enemy = new Fighter(level.health, data.combat);
+            enemyRifle = level.rival - 1;
+            enemyGun = new Magazine(data.items[enemyRifle]);
+            skill = Mathf.InverseLerp(.32f, .14f, level.error);
+            gun = new Magazine(data.items[p.rifle]); power = p.Power(data, p.rifle);
             for (int i = 0; i < 2; i++)
             {
                 bool home = i == 0;
@@ -141,20 +182,70 @@ namespace Cay
                 else b.fallSpeed = 0;
             }
         }
+        float firingX;
+        // Step out from tall cover when the turn changes. Low cover can be fired over.
+        float FindOpening(Fighter shooter, bool home)
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                float x = shooter.x + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .1f;
+                if (Mathf.Abs(x) > Lane) continue;
+                bool clear = true;
+                foreach (var b in props)
+                    if (b.home == home && b.hp > 0 && b.Top > 1.32f && Mathf.Abs(x - b.x) < b.width * .5f + .39f) { clear = false; break; }
+                if (clear) return x;
+            }
+            return shooter.x;
+        }
+        void Peek(Fighter f, float dt)
+        {
+            float previous = f.x;
+            f.x = Mathf.MoveTowards(f.x, firingX, DodgeSpeed * dt);
+            f.speed = (f.x - previous) / dt;
+        }
         void Switch(Phase next)
         {
             phase = next; left = next switch { Phase.Intro => 2.1f, Phase.Hide => 2.2f, Phase.Finish => 2.25f, _ => level.duration };
             enemy.speed = 0; enemy.crouch = false;
             if (next != Phase.Defense) player.speed = 0;
             player.crouch = next == Phase.Hide || next == Phase.Defense;
+            if (next == Phase.Hide) firingX = FindOpening(enemy, false);
+            if (next == Phase.Attack) firingX = FindOpening(player, true);
             if (next == Phase.Attack) { plan = round == 0 ? 1.25f : .48f; destination = enemy.x; duck = 0; }
             if (next == Phase.Defense) { round++; SetTarget(); }
             changed?.Invoke(next);
         }
         void SetTarget()
         {
-            shotIn = level.interval; offset = (Roll() * 2 - 1) * level.error;
-            mark = new Vector2(player.x + offset, Roll() < .19f ? 1.06f : .71f);
+            var rules = book.combat;
+            commitment = Mathf.Lerp(rules.easyCommit, rules.hardCommit, skill);
+            reaction = Mathf.Lerp(rules.slowReaction, rules.fastReaction, skill) * (.85f + .35f * Roll());
+            shotIn = Mathf.Max(level.interval * (.94f + .12f * Roll()), Mathf.Max(enemyGun.cool, enemyGun.reload));
+            // A long tail gives occasional wide estimates. Resolve never rerolls a committed shot.
+            float error = Roll() * 2 - 1;
+            float spread = level.error + rules.wideError * Mathf.Pow(Mathf.Abs(error), Mathf.Lerp(6, 14, skill));
+            drift = new Vector2(error * spread, (Roll() - .5f) * level.error);
+            observed = new Vector2(mark.x, Roll() < .2f ? 1.08f : .74f);
+            sampleIn = 0; aimVelocity = Vector2.zero;
+        }
+        void Track(float dt)
+        {
+            float step = Mathf.Min(dt, shotIn - commitment);
+            if (step <= 0) return;
+            if (reaction > 0) { reaction -= step; return; }
+            if ((sampleIn -= step) <= 0)
+            {
+                sampleIn = Mathf.Lerp(.18f, .075f, skill);
+                var point = new Vector2(player.x, observed.y);
+                // Lose sight in cover. Suppress the last position or pick the visible obstacle.
+                if (Trace(true, point, out _) == null) lastSeen = observed.x = point.x;
+                else if (Roll() < .21f) observed.x = point.x;
+                else sampleIn += .17f;
+            }
+            var rules = book.combat;
+            float limit = Mathf.Lerp(rules.slowTrack, rules.fastTrack, skill);
+            var next = Vector2.SmoothDamp(mark, observed + drift, ref aimVelocity, Mathf.Lerp(.21f, .105f, skill), limit, step);
+            mark = Vector2.MoveTowards(mark, next, limit * step);
         }
         public void Tick(float dt, float move)
         {
@@ -162,8 +253,14 @@ namespace Cay
             left = Mathf.Max(0, left - dt);
             if (settling) Settle(dt);
             if (phase == Phase.Finish) return;
-            gun.Tick(dt);
-            if (phase == Phase.Attack) Evade(dt);
+            gun.Tick(dt); enemyGun.Tick(dt);
+            if (phase == Phase.Attack) { Peek(player, dt); Evade(dt); }
+            if (phase == Phase.Hide)
+            {
+                Peek(enemy, dt);
+                if (left > .25f && Trace(true, new Vector2(player.x, player.Head), out _) == null) lastSeen = player.x;
+                mark = new Vector2(Mathf.Lerp(enemy.x, lastSeen, .65f), 1.14f);
+            }
             if (phase == Phase.Hide || phase == Phase.Defense)
             {
                 float prev = player.x;
@@ -182,19 +279,21 @@ namespace Cay
                 float ramp = Mathf.Min(remaining, Mathf.Abs(target - velocity) / accel);
                 float nextSpeed = Mathf.MoveTowards(velocity, target, accel * remaining);
                 travel += (velocity + nextSpeed) * .5f * ramp + target * (remaining - ramp);
-                player.x = Mathf.Clamp(prev + travel, -3.35f, 3.35f);
-                player.speed = Mathf.Abs(player.x) >= 3.35f ? 0 : nextSpeed;
+                player.x = Mathf.Clamp(prev + travel, -Lane, Lane);
+                player.speed = Mathf.Abs(player.x) >= Lane ? 0 : nextSpeed;
                 for (int i = pickups.Count - 1; i >= 0; i--) if (Mathf.Abs(player.x - pickups[i]) < .39f)
                     {
                         float x = pickups[i]; pickups.RemoveAt(i); claimed += 20; pickup?.Invoke(20, x);
                     }
                 if (phase == Phase.Defense)
                 {
-                    if (!Locked) mark.x = player.x + offset;
+                    Track(dt);
                     shotIn -= dt;
-                    if (shotIn <= 0)
+                    if (shotIn <= 0 && enemyGun.Fire())
                     {
-                        fire?.Invoke(false); Resolve(true, mark, level.damage);
+                        ShotPoint = mark;
+                        fire?.Invoke(false);
+                        Resolve(true, mark, Mathf.RoundToInt(Mathf.Lerp(level.damage, enemyGun.spec.power, book.combat.enemyWeaponWeight)));
                         if (phase == Phase.Finish) return;
                         SetTarget();
                     }
@@ -210,11 +309,13 @@ namespace Cay
                 Barrier best = null; float score = 0;
                 foreach (var b in props)
                 {
-                    if (b.home || b.flank || b.hp <= 0 || b.kind == Prop.Barrel || Mathf.Abs(b.x - enemy.x) < .48f) continue;
-                    float v = Roll() + b.Top - .14f * Mathf.Abs(b.x - enemy.x);
+                    if (b.home || b.bottom > 0 || b.hp <= 0 || b.kind == Prop.Barrel || Mathf.Abs(b.x - enemy.x) < .48f) continue;
+                    float top = b.Top;
+                    if (b.flank) foreach (var upper in props) if (!upper.home && upper.flank && upper.hp > 0 && Mathf.Abs(upper.x - b.x) < .2f) top = Mathf.Max(top, upper.Top);
+                    float v = Roll() * 1.28f + Mathf.Min(1.45f, top) * b.hp / b.max - .075f * Mathf.Abs(b.x - enemy.x);
                     if (v > score) { score = v; best = b; }
                 }
-                destination = best != null && Roll() < .77f ? best.x : Roll() * 5.8f - 2.9f;
+                destination = best != null && Roll() < .77f ? best.x : (Roll() * 2 - 1) * Lane;
                 plan = Mathf.Abs(destination - enemy.x) / level.speed + .52f + Roll() * .8f;
                 duck = 0;
             }
@@ -226,15 +327,16 @@ namespace Cay
         public bool Shoot(Vector2 aim)
         {
             if (phase != Phase.Attack || left <= 0 || !gun.Fire()) return false;
-            shots++; fire?.Invoke(true); Resolve(false, aim, power); return true;
+            ShotPoint = aim; shots++; fire?.Invoke(true); Resolve(false, aim, power); return true;
         }
-        public static int Splash(int strength, float distance, float radius) => Mathf.RoundToInt(strength * Mathf.Clamp01(1 - distance / radius));
+        public static int Splash(int strength, float distance, float radius) => radius <= 0 ? 0 : Mathf.RoundToInt(strength * Mathf.Clamp01(1 - distance / radius));
         void Resolve(bool home, Vector2 aim, int strength)
         {
+            ImpactScale = Mathf.Clamp(Mathf.Sqrt((float)strength / Mathf.Max(1, book.items[0].power)), .78f, 1.4f);
             Fighter victim = home ? player : enemy;
             Hit hit = victim.Zone(aim);
-            Barrier block = null;
-            foreach (var b in props) if (b.home == home && b.Contains(aim)) { block = b; break; }
+            Barrier block = Trace(home, aim, out var contact);
+            aim = contact;
             if (block != null)
             {
                 // Even a max-rank rifle must fracture fresh cover before removing it.
@@ -243,11 +345,21 @@ namespace Cay
                 if (block.hp == 0) settling = true;
                 if (block.kind == Prop.Barrel)
                 {
-                    hit = Hit.Blast; strength = Splash(book.blastDamage, Mathf.Abs(victim.x - block.x), book.blastRadius);
+                    hit = Hit.Blast;
+                    Vector3 centerBlast = block.Volume.center;
+                    var target = new Vector3(victim.x, centerBlast.y, home ? 0 : Distance);
+                    float distance = Vector3.Distance(centerBlast, target);
+                    strength = Splash(book.blastDamage, distance, book.blastRadius);
+                    var wave = new Ray(centerBlast, target - centerBlast);
+                    foreach (var shield in props)
+                        if (shield.home == home && shield.hp > 0 && shield.Volume.IntersectRay(wave, out float t) && t < distance)
+                        {
+                            strength = Mathf.RoundToInt(strength * book.combat.blastShield); break;
+                        }
                     foreach (var b in props) if (b.home == home && b.hp > 0)
                         {
                             var center = new Vector2(b.x, b.bottom + b.height * .5f);
-                            int splash = Splash(book.blastDamage, Vector2.Distance(center, new Vector2(block.x, .58f)), book.blastRadius);
+                            int splash = Splash(book.blastDamage, Vector3.Distance(b.Volume.center, centerBlast), book.blastRadius);
                             if (splash > 0) { b.hp = Mathf.Max(0, b.hp - splash); splashImpact?.Invoke(b, center); }
                         }
                 }

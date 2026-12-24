@@ -52,8 +52,8 @@ namespace Cay
         string Stat(int i)
         {
             var x = book.items[i]; int rank = Mathf.Max(1, p.bags[i].Rank);
-            if (i < 3) return Mathf.RoundToInt(x.power * (1 + .12f * (rank - 1))) + " DMG   /   " + x.rate + " SHOTS/S   /   " + x.mag + " RDS";
-            return Mathf.RoundToInt((x.guard + .035f * (rank - 1)) * 100) + "% " + (i == 3 ? "HEAD PROTECTION" : "BODY GUARD   /   +" + (8 * rank) + " HP");
+            if (i < 3) return p.Power(book, i) + " DMG   /   " + x.rate + " SHOTS/S   /   " + x.mag + " RDS";
+            return Mathf.RoundToInt(p.Guard(book, i) * 100) + "% " + (i == 3 ? "HEAD PROTECTION" : "BODY GUARD   /   +" + (book.combat.vestHealth * rank) + " HP");
         }
         void Gear(bool shop)
         {

@@ -92,6 +92,12 @@ namespace Cay
             }
             Pose(duck ? "Idle Crouching" : attacking ? "Rifle Aiming Idle" : "Rifle Idle");
         }
+        public void Sight(Vector3? target) => grip.Sight(target);
+        public void Fire(float strength)
+        {
+            Pose("Firing Rifle", .025f, .17f);
+            grip.Fire(strength);
+        }
         public void Align() => Align(Time.deltaTime);
         public void Align(float dt)
         {

@@ -13,6 +13,10 @@ namespace Cay
         Mesh original, armedMesh;
         bool heavy;
         float stockHeight;
+        Vector3? sight;
+        float impulse = 1;
+        public void Sight(Vector3? point) => sight = point;
+        public void Fire(float strength) { impulse = strength; recoil = 1; }
         string pose;
         float aim, reload, recoil;
         static GripLibrary library;
@@ -110,7 +114,14 @@ namespace Cay
         // the same post-animation pass. Manual clip sampling supplies its own dt.
         void LateUpdate()
         {
-            if (animator.enabled && rifle.gameObject.activeSelf) Align(Time.deltaTime);
+            if (!animator.enabled || !rifle.gameObject.activeSelf) return;
+            if (sight.HasValue)
+            {
+                Vector3 direction = (sight.Value - chest.position).normalized;
+                Quaternion turn = Quaternion.FromToRotation(root.forward, direction);
+                chest.rotation = Quaternion.Slerp(Quaternion.identity, turn, .62f * aim) * chest.rotation;
+            }
+            Align(Time.deltaTime);
         }
 
         public void Align(float dt)
@@ -129,8 +140,25 @@ namespace Cay
             var q = root.rotation * Quaternion.Euler(-2 - 15 * draw - 3 * recoil, Mathf.Lerp(-61, 0, t), -22 * draw);
             var low = chest.position + root.rotation * new Vector3(.148f, -.032f + .05f * draw + lift * .5f, heavy ? .31f : .26f);
             var high = head.position + root.rotation * new Vector3(.123f, -.123f - stockHeight, .099f);
-            Vector3 origin = Vector3.Lerp(low, high, t) - q * (trigger.contact + Vector3.forward * (.022f * recoil));
+            Vector3 anchor = Vector3.Lerp(low, high, t);
+            if (sight.HasValue)
+            {
+                Vector3 direction = (sight.Value - anchor).normalized;
+                var aimed = Quaternion.LookRotation(direction, Vector3.up);
+                // Account for the offset from the trigger contact to the barrel axis.
+                var barrel = new Vector3(0, .13f, .57f) - trigger.contact;
+                aimed = Quaternion.LookRotation(sight.Value - anchor - aimed * barrel, Vector3.up);
+                q = Quaternion.Slerp(q, aimed, t);
+            }
+            Vector3 origin = anchor - q * (trigger.contact + Vector3.forward * (.022f * recoil * impulse));
             for (int i = 0; i < 4; i++) { support.Limit(ref origin, q); trigger.Limit(ref origin, q); }
+            if (sight.HasValue && t > .999f)
+            {
+                // The shoulder limits can move the stock. Re-sight from the constrained muzzle.
+                var axis = q * Vector3.forward;
+                var correction = Quaternion.FromToRotation(axis, sight.Value - origin - q * new Vector3(0, .13f, .57f));
+                q = correction * q;
+            }
             rifle.SetPositionAndRotation(origin, q * Quaternion.Euler(0, 90, 0));
             trigger.Solve(origin, q, root); support.Solve(origin, q, root);
             trigger.palm.SetBlendShapeWeight(0, recoil * 100);

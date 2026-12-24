@@ -26,6 +26,20 @@ namespace Cay
             title = label; rival = opponent; layout = pattern; health = hp; damage = hit; reward = bounty; duration = seconds; speed = run; interval = delay; error = spread;
         }
     }
+    [Serializable]
+    public class CombatRules
+    {
+        [Range(0, 1)] public float enemyWeaponWeight = .35f;
+        public float graze = .42f, critical = 1.36f, head = 2, blastShield = .32f;
+        public float powerPerRank = .12f, guardPerRank = .035f;
+        public int vestHealth = 8, heavyHit = 35;
+        public float slowTrack = 3.9f, fastTrack = 6.8f, slowReaction = .31f, fastReaction = .13f;
+        public float easyCommit = .45f, hardCommit = .29f, wideError = .31f;
+        public Vector3 recoil = new Vector3(.08f, .052f, .115f);
+        public float Factor(Hit zone) => zone switch { Hit.Graze => graze, Hit.Body or Hit.Blast => 1, Hit.Critical => critical, Hit.Head => head, _ => 0 };
+        public int Power(Item item, int rank) => Mathf.RoundToInt(item.power * (1 + powerPerRank * Mathf.Max(0, rank - 1)));
+        public float Guard(Item item, int rank) => Mathf.Clamp01(item.guard + guardPerRank * Mathf.Max(0, rank - 1));
+    }
     [CreateAssetMenu(menuName = "Cay/Field Guide")]
     public class CayBook : ScriptableObject
     {
@@ -35,6 +49,7 @@ namespace Cay
         public AudioMixer mixer;
         public Font display, body;
         public Material sand, wave;
+        public CombatRules combat = new CombatRules();
         public float blastRadius = 2.65f;
         public int blastDamage = 94, concrete = 66, wood = 78;
         public Item[] items ={

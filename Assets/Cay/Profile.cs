@@ -36,8 +36,8 @@ namespace Cay
         public void Save() { if (sandbox) return; PlayerPrefs.SetString(Key, JsonUtility.ToJson(this)); PlayerPrefs.Save(); }
         public int Cost(int i) => 45 * bags[i].Rank + 15;
         public bool Worn(int i) => i < 3 ? i == rifle : i == 3 ? helmet : i == 4 && vest;
-        public int Power(CayBook b, int i) => Mathf.RoundToInt(b.items[i].power * (1 + .12f * (bags[i].Rank - 1)));
-        public float Guard(CayBook b, int i) => b.items[i].guard + .035f * (bags[i].Rank - 1);
+        public int Power(CayBook b, int i) => b.combat.Power(b.items[i], bags[i].Rank);
+        public float Guard(CayBook b, int i) => b.combat.Guard(b.items[i], bags[i].Rank);
         public bool Buy(CayBook b, int i)
         {
             Item x = b.items[i]; if (stage < x.unlock || cash < x.cost) return false;

@@ -81,21 +81,21 @@ namespace Cay
         }
         void Block(Barrier p)
         {
-            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.home ? .88f : Duel.Distance - .66f, 1, p.home || p.kind == Prop.Barrel || p.hp < p.max ? 180 : 0);
+            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.Z, 1, p.home || p.kind == Prop.Barrel || p.hp < p.max ? 180 : 0);
             var mf = t.GetComponentInChildren<MeshFilter>();
             // Use the painted mesh's true dimensions, including the shorter chipped model.
             var size = mf.GetComponent<Renderer>().bounds.size;
-            t.localScale = new Vector3(p.width / size.x, (p.flank ? p.width * .6505f : p.height) / size.y, Depth(p) / size.z);
+            t.localScale = new Vector3(p.width / size.x, p.height / size.y, Depth(p) / size.z);
             blocks[p] = t;
         }
-        internal static float Depth(Barrier p) => p.kind == Prop.Wall ? p.width * .3824f : p.kind == Prop.Barrel ? .78f : p.flank ? p.width * .6778f : .6778f;
+        internal static float Depth(Barrier p) => p.Depth;
         Breakage breakage;
         readonly HashSet<Barrier> cracked = new();
         readonly Dictionary<Barrier, float> kicks = new();
-        public void Damage(Barrier p, Vector2 point, bool secondary = false)
+        public void Damage(Barrier p, Vector2 point, bool secondary = false, float intensity = 1)
         {
             if (!blocks.TryGetValue(p, out var t)) return;
-            breakage.Burst(p, point, t.position.z, secondary);
+            breakage.Burst(p, point, t.position.z, secondary, intensity);
             if (p.hp == 0 || (p.kind == Prop.Wall && cracked.Add(p)))
             {
                 blocks.Remove(p);
