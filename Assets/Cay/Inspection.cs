@@ -8,7 +8,6 @@ namespace Cay
         readonly Transform root, subject;
         readonly Camera lens;
         readonly RenderTexture buffer;
-        readonly Performer model;
         readonly float yaw, tilt;
 
         public Inspection(CayBook book, Profile profile, InkUI ui, int index, float y, bool crew, float x = 200, float width = 328, float height = 0, bool clear = false)
@@ -29,7 +28,7 @@ namespace Cay
             lens.targetTexture = buffer; lens.aspect = (float)buffer.width / buffer.height;
             if (crew)
             {
-                model = new Performer(book, root, index, profile.rifle, profile.helmet, profile.vest);
+                var model = new Performer(book, root, index, profile.rifle, profile.helmet, profile.vest);
                 subject = model.root;
                 lens.orthographicSize = Mathf.Max(.558f, .68f / lens.aspect);
                 lens.transform.localPosition = new Vector3(.13f, Mathf.Max(.91f, 1.89f - lens.orthographicSize), -3);
@@ -51,7 +50,6 @@ namespace Cay
         public void Tick()
         {
             subject.localRotation = Quaternion.Euler(0, yaw + 12 * Mathf.Sin(Time.unscaledTime * .82f), tilt);
-            model?.Align();
         }
 
         public void Close()

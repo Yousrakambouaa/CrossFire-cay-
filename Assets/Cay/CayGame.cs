@@ -318,9 +318,6 @@ namespace Cay
         void LateUpdate()
         {
             preview?.Tick();
-            if (island == null || duel == null) return;
-            island.scout.Align();
-            island.rival.Align();
         }
         void PoseActors(float dt)
         {

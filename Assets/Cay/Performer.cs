@@ -6,9 +6,8 @@ namespace Cay
         public readonly Transform root, rifle, head;
         public readonly Animator anim;
         public Vector3 Muzzle => rifle.position + rifle.rotation * new Vector3(-.57f, .13f, 0);
-        readonly Transform right, left, torso;
+        readonly Transform torso;
         readonly RifleGrip grip;
-        readonly int weaponIndex;
         string pose;
         float hold;
         public Performer(CayBook book, Transform parent, int actor, int weapon, bool helm, bool vest)
@@ -17,16 +16,12 @@ namespace Cay
             root.localScale = Vector3.one * 1.82f;
             anim = root.GetComponent<Animator>(); anim.Rebind(); anim.Update(0);
             Transform Bone(HumanBodyBones bone) => anim.GetBoneTransform(bone);
-            head = Bone(HumanBodyBones.Head); right = Bone(HumanBodyBones.RightHand); left = Bone(HumanBodyBones.LeftHand);
+            head = Bone(HumanBodyBones.Head);
             torso = Bone(HumanBodyBones.Chest) ?? Bone(HumanBodyBones.Spine);
-            weaponIndex = weapon;
-            grip = root.gameObject.AddComponent<RifleGrip>();
-            grip.rig = anim;
-            grip.head = head;
-            grip.chest = torso;
-            grip.heavy = actor == 2;
             rifle = Object.Instantiate(book.Model(book.items[weapon].model), root).transform;
             rifle.localScale = Vector3.one * (weapon == 2 ? .581f : .639f);
+            grip = root.gameObject.AddComponent<RifleGrip>();
+            grip.Initialize(anim, rifle, head, torso, actor, weapon);
             if (helm) Attach(book.Model("Protective helmet"), head, new Vector3(0, actor == 3 ? .053f : .031f, .009f), new Vector3(.282f, .278f, .318f));
             if (vest) Attach(book.Model("Body armor"), torso, new Vector3(0, -.134f, 0), actor switch
             {
@@ -35,6 +30,7 @@ namespace Cay
                 _ => new Vector3(.571f, .447f, .67f)
             });
             Pose("Rifle Idle", 0);
+            grip.Align(0);
         }
         void Attach(GameObject template, Transform bone, Vector3 offset, Vector3 size)
         {
@@ -47,8 +43,7 @@ namespace Cay
             if (name == pose && lockFor == 0) return;
             pose = name;
             hold = lockFor;
-            grip.aiming = name == "Rifle Aiming Idle" || name == "Firing Rifle";
-            grip.braced = name == "Idle Crouching" || name.StartsWith("Crouch Walk") || name == "Rifle Idle";
+            grip.Pose(name);
             anim.CrossFadeInFixedTime(name, blend, 0, 0);
         }
         public void Update(Fighter f, bool away, bool finished, bool attacking, float dt)
@@ -66,17 +61,11 @@ namespace Cay
             if (Mathf.Abs(v) > .05f) state = (f.crouch ? "Crouch Walk Strafe " : Mathf.Abs(v) > 1.8f ? "Run " : "Strafe ") + (v > 0 ? "Right" : "Left");
             Pose(state);
         }
-        public void Align()
+        public void Align() => Align(Time.deltaTime);
+        public void Align(float dt)
         {
             if (!rifle.gameObject.activeSelf) return;
-            var dir = left.position - right.position;
-            dir -= Vector3.up * (dir.y * .42f);
-            dir = Vector3.Lerp(dir, root.forward * .27f, grip.aimWeight * .84f);
-            if (dir.sqrMagnitude < .004f) dir = root.forward;
-            var aim = Quaternion.LookRotation(dir, root.up);
-            rifle.rotation = aim * Quaternion.Euler(0, 90, 0);
-            float offset = weaponIndex == 2 ? -.112f : weaponIndex == 1 ? -.072f : -.063f;
-            rifle.position = right.position + aim * new Vector3(-.042f * grip.aimWeight, offset, .21f);
+            grip.Align(dt);
         }
     }
 }

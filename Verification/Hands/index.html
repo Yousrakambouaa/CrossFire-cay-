@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossfire Cay | Grip review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1923;color:#f0f4f7;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:4vw 18px}header{border-top:4px solid #ffbc36;padding-top:18px}
+h1{font-size:clamp(28px,5vw,52px);font-style:italic;letter-spacing:-.035em;line-height:1.08;margin:8px 0 20px}
+strong,a{color:#ffbf39}small,figcaption,label{color:#91e4c8;text-transform:uppercase;letter-spacing:.11em;font-weight:750;font-size:12px}
+nav,.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}nav{grid-template-columns:repeat(3,1fr);padding-bottom:22px}
+label{display:grid;gap:6px}select{background:#192c3b;color:#fff;font:600 16px system-ui;border:1px solid #496073;border-radius:5px;padding:11px;min-width:0;width:100%}
+figure{margin:0}figcaption{padding:10px 0}img{width:100%;display:block;aspect-ratio:1.5;background:#142431}
+p{max-width:84ch;color:#ccd6df}footer{border-top:1px solid #496073;margin-top:28px}
+@media(max-width:680px){nav{grid-template-columns:1fr 1fr}label:last-child{grid-column:1/-1}.pair{grid-template-columns:1fr}}
+</style>
+<main>
+<header><small>Crossfire Cay &nbsp; / &nbsp; Unity Play Mode</small><h1>Hand and rifle grip review</h1></header>
+<nav>
+<label>Character<select id="actor"><option>Scout</option><option>Rook</option><option>Brick</option><option>Viper</option></select></label>
+<label>Rifle<select id="rifle"><option>Tidewatch</option><option>Reef Runner</option><option>Sunbreaker</option></select></label>
+<label>Camera<select id="view"><option value="R">Trigger hand</option><option value="L">Support hand</option><option value="Back">Under the stock</option></select></label>
+</nav>
+<div class="pair">
+<figure><figcaption>Before</figcaption><img id="before" alt="Original pose"></figure>
+<figure><figcaption>After</figcaption><img id="after" alt="Corrected pose"></figure>
+</div>
+<p>Compare the idle pose shown in the Crew menu. The close-up cameras follow the wrist and rifle, so a changed wrist angle also changes the background.</p>
+<h2>Scout in motion</h2>
+<label>Tidewatch animation<select id="pose"><option value="RifleIdle">Idle</option><option value="RifleAimingIdle">Aim</option><option value="FiringRifle">Fire</option><option value="Reloading">Reload</option><option value="IdleCrouching">Crouch</option><option value="StrafeLeft">Strafe left</option></select></label>
+<div class="pair"><figure><figcaption>Before</figcaption><img id="old" alt="Scout before"></figure>
+<figure><figcaption>After</figcaption><img id="now" alt="Scout after"></figure></div>
+<footer><p>Live Play Mode captures &nbsp; <a href="Crew.png">Scout</a> &nbsp; <a href="Viper.png">Viper</a> &nbsp; <a href="Aim.png">Aim</a> &nbsp; <a href="Reload.png">Reload</a> &nbsp; <a href="README.md">Rig notes</a></p><p><strong>192 combinations</strong> across four characters, three rifles and 16 armed clips. The <a href="test.txt">Play Mode log</a> records 11,160 samples including transitions. Wrist drift measures relative movement against the rifle. It does not measure fingertip clearance.</p></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function show(){
+ const key=el('actor').selectedIndex+'_'+el('rifle').selectedIndex+'RifleIdle'+el('view').value;
+ for(const [stage,hand,body] of [['Before','before','old'],['After','after','now']]){
+  el(hand).src=stage+'/'+key+'.png';
+  el(body).src=stage+'/0_0'+el('pose').value+'Full.png';
+ }
+}
+document.addEventListener('change',show);show();
+</script>
+</html>

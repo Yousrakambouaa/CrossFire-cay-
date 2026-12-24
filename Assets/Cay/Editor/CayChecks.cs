@@ -218,7 +218,7 @@ namespace Cay
             foreach (string name in new[] { "Rifle Aiming Idle", "Idle Crouching", "Victory Idle", "Reloading", "Strafe Left", "Firing Rifle", "Hit Reaction" })
             {
                 foreach (var m in cast) { m.Pose(name, .02f); m.rifle.gameObject.SetActive(name != "Victory Idle"); }
-                for (int k = 0; k < 12; k++) { foreach (var m in cast) m.Align(); yield return null; }
+                for (int k = 0; k < 12; k++) yield return null;
                 Shot(name);
             }
             foreach (var actor in cast) actor.root.gameObject.SetActive(false);
