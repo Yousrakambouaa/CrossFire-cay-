@@ -99,6 +99,21 @@ namespace Cay
             var barrel = d.props.First(x => !x.home && x.kind == Prop.Barrel); d.enemy.x = barrel.x + .5f;
             d.Shoot(new Vector2(barrel.x, .6f));
             Check(d.enemy.max - d.enemy.health == Duel.Splash(b.blastDamage, Vector2.Distance(new Vector2(barrel.x, barrel.Z), new Vector2(d.enemy.x, Duel.Distance)), b.blastRadius), "blast once"); Log("PASS cover removal and single barrel event");
+            // A fatal barrel shot must defer both the splash and the prop break.
+            d = new Duel(b, new Profile(), 0, 19);
+            while (d.phase != Phase.Attack) d.Tick(.1f, 0);
+            barrel = d.props.First(x => !x.home && x.kind == Prop.Barrel);
+            d.enemy.x = barrel.x + .5f;
+            d.enemy.health = 1;
+            int hits = 0;
+            d.impact += (home, pt, hit, amount, block) => { if (hit == Hit.Blast && amount == 1 && block == barrel) hits++; };
+            Check(d.Shoot(new Vector2(barrel.x, .6f)) && d.phase == Phase.Flight, "fatal barrel launch");
+            d.Tick(Duel.FlightSeconds - .01f, 0);
+            Check(hits == 0 && barrel.hp == 1 && !d.Won && !d.Shoot(Vector2.zero), "deferred splash");
+            d.Tick(.02f, 0);
+            d.Tick(.5f, 0);
+            Check(hits == 1 && d.Won && barrel.hp == 0 && d.phase == Phase.Finish, "fatal barrel once");
+            Log("PASS lethal barrel flight, contact and single splash");
         }
         static IEnumerator Play(CayGame g)
         {
@@ -188,7 +203,7 @@ namespace Cay
             Tap(200, 42); yield return Wait(.35f); Shot("Pause"); Tap(200, 395); Check(g.page == Page.Match, "resume");
             g.p.helmet = g.p.vest = true; g.StartBattle(); yield return Wait(2.4f); Shot("Gear");
             for (int i = 0; i < 12 && g.duel.phase != Phase.Finish; i++) { g.duel.Shoot(new Vector2(g.duel.enemy.x, g.duel.enemy.Head)); yield return Wait(.45f); }
-            yield return Wait(2.9f); Shot("Won");
+            yield return Wait(Duel.VictorySeconds + .6f); Shot("Won");
             Check(g.page == Page.Results && g.duel.Won, "result");
             Tap(200, 676); yield return Wait(1.8f); Shot("Reward"); Tap(200, 729);
             g.StartBattle();

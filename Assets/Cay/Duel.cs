@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Cay
 {
-    public enum Phase { Intro, Attack, Hide, Defense, Finish }
+    public enum Phase { Intro, Attack, Hide, Defense, Finish, Flight }
     public enum Hit { Miss, Graze, Body, Critical, Head, Cover, Blast }
     public enum Prop { Wall, Crate, Barrel }
     public class Barrier
@@ -41,13 +41,17 @@ namespace Cay
             if (dx > .26f || y < Head * .45f) return Hit.Graze;
             return dx < .115f && y > Head * .68f ? Hit.Critical : Hit.Body;
         }
-        public int Hurt(int power, Hit zone)
+        public int Damage(int power, Hit zone, out int absorbed)
         {
             float raw = power * rules.Factor(zone);
             float guard = zone == Hit.Head ? headGuard : bodyGuard;
             int reduced = Mathf.RoundToInt(raw * (1 - Mathf.Clamp01(guard)));
             absorbed = Mathf.RoundToInt(raw) - reduced;
-            int damage = Mathf.Min(health, reduced);
+            return Mathf.Min(health, reduced);
+        }
+        public int Hurt(int power, Hit zone)
+        {
+            int damage = Damage(power, zone, out absorbed);
             health -= damage; return damage;
         }
     }
@@ -71,6 +75,11 @@ namespace Cay
     public class Duel
     {
         public const float Distance = 21;
+        public const float FlightSeconds = 1.5f, CheerAt = 3.3f, VictorySeconds = CheerAt + 2.1f;
+        public bool VictorySequence => phase == Phase.Flight || phase == Phase.Finish && Won;
+        public Vector3 FlightTarget => pending.point;
+        (Hit hit, Barrier block, Vector3 point, int power) pending;
+        public const float FinishSeconds = 2.25f;
         public const float DodgeSpeed = 5.2f;
         public readonly Fighter player, enemy;
         public readonly List<Barrier> props = new();
@@ -205,7 +214,7 @@ namespace Cay
         }
         void Switch(Phase next)
         {
-            phase = next; left = next switch { Phase.Intro => 2.1f, Phase.Hide => 2.2f, Phase.Finish => 2.25f, _ => level.duration };
+            phase = next; left = next switch { Phase.Intro => 2.1f, Phase.Hide => 2.2f, Phase.Finish => Won ? VictorySeconds : FinishSeconds, _ => level.duration };
             enemy.speed = 0; enemy.crouch = false;
             if (next != Phase.Defense) player.speed = 0;
             player.crouch = next == Phase.Hide || next == Phase.Defense;
@@ -251,6 +260,12 @@ namespace Cay
         {
             if (dt <= 0) return;
             left = Mathf.Max(0, left - dt);
+            // Hold the registered target and cover in place until the round arrives.
+            if (phase == Phase.Flight)
+            {
+                if (left <= 0) Apply(false, pending, power);
+                return;
+            }
             if (settling) Settle(dt);
             if (phase == Phase.Finish) return;
             gun.Tick(dt); enemyGun.Tick(dt);
@@ -327,45 +342,76 @@ namespace Cay
         public bool Shoot(Vector2 aim)
         {
             if (phase != Phase.Attack || left <= 0 || !gun.Fire()) return false;
-            ShotPoint = aim; shots++; fire?.Invoke(true); Resolve(false, aim, power); return true;
+            ShotPoint = aim; shots++;
+            var shot = Prepare(false, aim, power);
+            bool lethal = enemy.Damage(shot.power, shot.hit, out _) == enemy.health;
+            if (lethal)
+            {
+                pending = shot;
+                phase = Phase.Flight;
+                left = FlightSeconds;
+                changed?.Invoke(phase);
+            }
+            fire?.Invoke(true);
+            if (!lethal) Apply(false, shot, power);
+            return true;
         }
         public static int Splash(int strength, float distance, float radius) => radius <= 0 ? 0 : Mathf.RoundToInt(strength * Mathf.Clamp01(1 - distance / radius));
-        void Resolve(bool home, Vector2 aim, int strength)
+        void Resolve(bool home, Vector2 aim, int strength) => Apply(home, Prepare(home, aim, strength), strength);
+
+        (Hit hit, Barrier block, Vector3 point, int power) Prepare(bool home, Vector2 aim, int strength)
+        {
+            Fighter victim = home ? player : enemy;
+            Hit hit = victim.Zone(aim);
+            Barrier block = TraceRay(home, aim, out var point);
+            if (block != null) hit = block.kind == Prop.Barrel ? Hit.Blast : Hit.Cover;
+            if (hit == Hit.Blast)
+            {
+                Vector3 centerBlast = block.Volume.center;
+                var target = new Vector3(victim.x, centerBlast.y, home ? 0 : Distance);
+                float distance = Vector3.Distance(centerBlast, target);
+                strength = Splash(book.blastDamage, distance, book.blastRadius);
+                var wave = new Ray(centerBlast, target - centerBlast);
+                foreach (var shield in props)
+                    if (shield != block && shield.home == home && shield.hp > 0 && shield.Volume.IntersectRay(wave, out float t) && t < distance)
+                    {
+                        strength = Mathf.RoundToInt(strength * book.combat.blastShield); break;
+                    }
+            }
+            return (hit, block, point, strength);
+        }
+
+        void Apply(bool home, (Hit hit, Barrier block, Vector3 point, int power) shot, int strength)
         {
             ImpactScale = Mathf.Clamp(Mathf.Sqrt((float)strength / Mathf.Max(1, book.items[0].power)), .78f, 1.4f);
             Fighter victim = home ? player : enemy;
-            Hit hit = victim.Zone(aim);
-            Barrier block = Trace(home, aim, out var contact);
-            aim = contact;
+            var (hit, block, point, damagePower) = shot;
             if (block != null)
             {
                 // Even a max-rank rifle must fracture fresh cover before removing it.
                 int minimum = block.kind != Prop.Barrel && block.hp == block.max ? 1 : 0;
-                block.hp = Mathf.Max(minimum, block.hp - strength); hit = Hit.Cover;
+                block.hp = Mathf.Max(minimum, block.hp - strength);
                 if (block.hp == 0) settling = true;
                 if (block.kind == Prop.Barrel)
                 {
-                    hit = Hit.Blast;
                     Vector3 centerBlast = block.Volume.center;
-                    var target = new Vector3(victim.x, centerBlast.y, home ? 0 : Distance);
-                    float distance = Vector3.Distance(centerBlast, target);
-                    strength = Splash(book.blastDamage, distance, book.blastRadius);
-                    var wave = new Ray(centerBlast, target - centerBlast);
-                    foreach (var shield in props)
-                        if (shield.home == home && shield.hp > 0 && shield.Volume.IntersectRay(wave, out float t) && t < distance)
-                        {
-                            strength = Mathf.RoundToInt(strength * book.combat.blastShield); break;
-                        }
                     foreach (var b in props) if (b.home == home && b.hp > 0)
                         {
                             var center = new Vector2(b.x, b.bottom + b.height * .5f);
                             int splash = Splash(book.blastDamage, Vector3.Distance(b.Volume.center, centerBlast), book.blastRadius);
-                            if (splash > 0) { b.hp = Mathf.Max(0, b.hp - splash); splashImpact?.Invoke(b, center); }
+                            if (splash > 0)
+                            {
+                                b.hp = Mathf.Max(0, b.hp - splash);
+                                var contactPoint = Vector2.Lerp(center, (Vector2)centerBlast, .26f);
+                                contactPoint.x = Mathf.Clamp(contactPoint.x, b.x - b.width * .42f, b.x + b.width * .42f);
+                                contactPoint.y = Mathf.Clamp(contactPoint.y, b.bottom + .02f, b.Top - .02f);
+                                splashImpact?.Invoke(b, contactPoint);
+                            }
                         }
                 }
             }
-            int dealt = victim.Hurt(strength, hit);
-            impact?.Invoke(home, aim, hit, dealt, block);
+            int dealt = victim.Hurt(damagePower, hit);
+            impact?.Invoke(home, point, hit, dealt, block);
             if (victim.health == 0) Switch(Phase.Finish);
         }
     }

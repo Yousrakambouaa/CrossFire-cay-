@@ -109,7 +109,7 @@ namespace Cay
                     yield return View("Intact", center + new Vector3(0, .25f, -2), center);
                     HitBlock(wall);
                     for (int i = 0; i < 30; i++) { island.Tick(); yield return null; }
-                    Verify(originals.Count(r => r) == originals.Length - 1 && originals.Where(r => r).All(r => !r.HasPropertyBlock() && r.sharedMaterial == paint) && paint.mainTexture == texture && paint.color == tint, "untouched concrete renderers and paint");
+                    Verify(originals.All(r => r && r.sharedMaterial == paint) && originals.Count(r => r.HasPropertyBlock()) == 1 && paint.mainTexture == texture && paint.color == tint, "untouched concrete renderers and paint");
                     Verify(d.props.All(x => x.hp == (x == wall ? x.max - 34 : x.max)), "isolated shot");
                     yield return View("Front", center + new Vector3(0, .25f, -2), center);
                     yield return View("Rear", center + new Vector3(0, .25f, 2), center);
@@ -150,7 +150,7 @@ namespace Cay
                 while (d.phase == Phase.Attack && d.left > 0)
                 {
                     d.Shoot(new Vector2(d.enemy.x, d.enemy.Head));
-                    if (d.phase == Phase.Finish) break;
+                    if (d.phase == Phase.Flight) { while (d.phase == Phase.Flight) yield return null; break; }
                     yield return new WaitForSeconds(.43f);
                 }
                 Verify(d.Won, "victory " + stage);
@@ -158,11 +158,11 @@ namespace Cay
                 {
                     foreach (var elapsed in new[] { .61f, 1.02f, 1.62f })
                     {
-                        while (d.left > 2.25f - elapsed) yield return null;
+                        while (d.left > Duel.VictorySeconds - elapsed) yield return null;
                         Save("Orbit" + stage + "-" + Mathf.RoundToInt(elapsed * 100));
                     }
                     Verify(d.props.Any(b => b.home && b.kind == Prop.Wall && b.hp > 0 && b.hp < b.max), "damage persists through orbit " + stage);
-                    yield return new WaitForSeconds(.85f);
+                    yield return new WaitForSeconds(d.left + .1f);
                 }
             }
             // Check that losing a lower crate moves its surviving mate and its collision together.

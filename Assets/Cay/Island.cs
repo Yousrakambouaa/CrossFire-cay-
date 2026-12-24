@@ -27,7 +27,7 @@ namespace Cay
                     float z = i * 3.05f - 7, x = side * (6.85f + .47f * Mathf.Sin(i * 7.3f));
                     float scale = 1.8f + .86f * Mathf.Cos(i * 4.1f);
                     if (z > 4 && z < 19 || Mathf.Abs(z - 21) < 1.9f || Mathf.Abs(z) < 1.25f || z > 22) continue;
-                    Put("Coastal rock", x, -.44f, z, scale, i * 79);
+                    Put("Coastal rock", x, -.44f, z, scale, RockYaw(x, z, (i % 3 - 1) * 13));
                     if (i % 3 != 1) Put(i % 2 == 0 ? "green bunch" : "green bunch (1)", x - side * .92f, -.1f, z + .38f, 1.6f + .7f * Mathf.Cos(i), i * 52);
                     if (i % 3 == 0 || i == 5) Put("Palm tree", side * 5.55f, -.18f, z, 4.65f + 1.1f * Mathf.Cos(i), i * 166);
                 }
@@ -37,15 +37,19 @@ namespace Cay
                 Put("structure-roof", side * 9.83f, -.18f, pier, 1, 0);
                 Put("flag-high", side * 7.36f, -.12f, pier, 1, side < 0 ? 180 : 0);
                 boats.Add(Put("boat-row-large", side * 10, -.6f, side < 0 ? 8.4f : 13.7f, 1.3f, 32));
-                Put("Coastal rock", side * 5.48f, -.38f, 24, 3.55f, 70);
+                Put("Coastal rock", side * 5.48f, -.38f, 24, 3.55f, RockYaw(side * 5.48f, 24, -9));
                 Put("Palm tree", side * 4.58f, -.14f, 25.9f, 6.8f, 58 * side);
                 Put("green bunch", side * 3.66f, -.08f, 22.63f, 2.45f, 60);
-                for (int i = 0; i < 4; i++) Put("Coastal rock", side * (12 + i * 4), -1, 43 + 3 * i, 9 - i, 55 * i);
+                for (int i = 0; i < 4; i++) Put("Coastal rock", side * (12 + i * 4), -1, 43 + 3 * i, 9 - i, RockYaw(side * (12 + i * 4), 43 + 3 * i, i * 7 - 14));
             }
             boats.Add(Put("ship-large", 1, -.57f, 41, .84f, 61));
             Put("tower-watch", -2.56f, -.07f, 29.45f, 1.24f, 18);
             Put("mast-ropes", 2.56f, -.08f, 29.1f, .79f, -28);
         }
+        // The carved face of the source rock points along local +Z.
+        static float RockYaw(float x, float z, float variation) =>
+            Mathf.Atan2(-x, -4.45f - z) * Mathf.Rad2Deg + variation;
+
         void Surface(string name, Material mat, Vector3 center, float width, float length, bool beach)
         {
             int segments = 36; var v = new Vector3[(segments + 1) * 4]; var uv = new Vector2[v.Length]; var tris = new int[segments * 18];
@@ -81,29 +85,29 @@ namespace Cay
         }
         void Block(Barrier p)
         {
-            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => p.hp == p.max ? "Intact concrete block" : "Damaged concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.Z, 1, p.home || p.kind == Prop.Barrel || p.hp < p.max ? 180 : 0);
+            var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => "Intact concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.Z, 1, p.home || p.kind != Prop.Crate ? 180 : 0);
             var mf = t.GetComponentInChildren<MeshFilter>();
-            // Use the painted mesh's true dimensions, including the shorter chipped model.
+            // Use the painted mesh's true dimensions, for both collision and drawing.
             var size = mf.GetComponent<Renderer>().bounds.size;
             t.localScale = new Vector3(p.width / size.x, p.height / size.y, Depth(p) / size.z);
             blocks[p] = t;
         }
         internal static float Depth(Barrier p) => p.Depth;
         Breakage breakage;
-        readonly HashSet<Barrier> cracked = new();
+        readonly MaterialPropertyBlock fracture = new();
+        static readonly int Scar = Shader.PropertyToID("_Fracture");
+        static readonly int FirstScar = Shader.PropertyToID("_FirstScar");
         readonly Dictionary<Barrier, float> kicks = new();
         public void Damage(Barrier p, Vector2 point, bool secondary = false, float intensity = 1)
         {
             if (!blocks.TryGetValue(p, out var t)) return;
             breakage.Burst(p, point, t.position.z, secondary, intensity);
-            if (p.hp == 0 || (p.kind == Prop.Wall && cracked.Add(p)))
+            if (p.hp == 0)
             {
                 blocks.Remove(p);
                 t.gameObject.SetActive(false);
                 Object.Destroy(t.gameObject);
-                if (p.hp == 0) return;
-                Block(p);
-                t = blocks[p];
+                return;
             }
             if (p.kind == Prop.Crate)
             {
@@ -115,11 +119,16 @@ namespace Cay
             }
             if (p.kind == Prop.Wall)
             {
-                // Instance data only. The imported atlas stays shared and immutable.
-                var state = new MaterialPropertyBlock();
-                state.SetVector("_Fracture", new Vector4(Mathf.Clamp((p.x - point.x) / p.width, -.46f, .46f),
-                    Mathf.Clamp01((point.y - p.bottom) / p.height) * .3504f, 0, 1));
-                t.GetComponentInChildren<MeshRenderer>().SetPropertyBlock(state);
+                // Keep the mesh, authored UVs, tint and orientation. Coordinates
+                // relative to the base follow a block when its support falls.
+                var renderer = t.GetComponentInChildren<MeshRenderer>();
+                renderer.GetPropertyBlock(fracture);
+                float damage = 1f - (float)p.hp / p.max;
+                Vector4 mark = new Vector4(Mathf.Clamp(point.x - p.x, -.47f * p.width, .47f * p.width),
+                    Mathf.Clamp(point.y - p.bottom, .014f, p.height - .014f), damage, 1);
+                if (fracture.GetVector(FirstScar).w == 0) fracture.SetVector(FirstScar, mark);
+                fracture.SetVector(Scar, mark);
+                renderer.SetPropertyBlock(fracture);
             }
             else breakage.Mark(p, t, point);
         }

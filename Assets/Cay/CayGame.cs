@@ -137,13 +137,13 @@ namespace Cay
         }
         void OnApplicationPause(bool paused)
         {
-            if (paused && page == Page.Match && duel.phase != Phase.Finish) Go(Page.Pause);
+            if (paused && page == Page.Match && duel.phase != Phase.Finish && duel.phase != Phase.Flight) Go(Page.Pause);
         }
         void Back()
         {
             switch (page)
             {
-                case Page.Match: if (scoped) scoped = false; else if (duel.phase != Phase.Finish) Go(Page.Pause); break;
+                case Page.Match: if (scoped) scoped = false; else if (duel.phase != Phase.Finish && duel.phase != Phase.Flight) Go(Page.Pause); break;
                 case Page.Settings: Go(fromSettings); break;
                 case Page.Reset: Go(Page.Settings); break;
                 case Page.Confirm: Go(offer >= 6 ? Page.Crew : Page.Store); break;
@@ -165,6 +165,11 @@ namespace Cay
                 island?.Dispose(); island = null; duel = null; scoped = false; fx.Music("menu");
             }
             Draw();
+            if (next == Page.Results && duel.Won)
+            {
+                victoryFade = counter.transform.parent.gameObject.AddComponent<CanvasGroup>();
+                victoryFade.alpha = 0;
+            }
         }
         Inspection preview;
         void Draw()
@@ -203,15 +208,72 @@ namespace Cay
             scoped = false;
             if (phase != Phase.Defense) CancelPress(); // Keep a held dodge through the warning.
             popupTime = 0;
+            if (phase == Phase.Flight)
+            {
+                Time.timeScale = .065f;
+                island.rival.anim.speed = 0;
+                reloadDelay = kick = shake = zoom = 0;
+                Draw();
+                return;
+            }
             fx.Music(phase == Phase.Defense || phase == Phase.Hide ? "danger" : "duel");
             if (phase == Phase.Attack) aim = new Vector2(duel.enemy.x * .67f - .39f, 1.15f);
             if (phase == Phase.Finish)
             {
-                fx.Music(duel.Won ? "win" : "lose", false);
-                if (duel.Won) { p.Victory(mission, book); fx.Emit(6, new Vector3(.6f, 1.6f, 1.3f), .6f); }
+                if (duel.Won)
+                {
+                    BeginFinish();
+                }
+                else fx.Music("lose", false);
                 Draw();
             }
         }
+        Vector3 shotCamera;
+        Quaternion shotRotation;
+        float shotFov, finishSide;
+        CanvasGroup victoryFade;
+
+        void BeginFinish()
+        {
+            if (round)
+            {
+                FollowShot(1);
+                round.gameObject.SetActive(false);
+                Destroy(round.gameObject);
+            }
+            island.rival.anim.speed = 1;
+            shotCamera = cam.transform.position;
+            shotRotation = cam.transform.rotation;
+            shotFov = cam.fieldOfView;
+            finishSide = duel.enemy.x > 0 ? -1 : 1;
+            reloadDelay = kick = shake = zoom = 0;
+            Time.timeScale = .28f;
+            fx.Sfx("bolt", .47f, .68f);
+        }
+
+        // The duel clock advances in real seconds while the actors and impact
+        // simulation ease back to normal speed. Track the animated fall after pose evaluation.
+        void FinishCamera()
+        {
+            float elapsed = Duel.VictorySeconds - duel.left;
+            float travel = Mathf.SmoothStep(0, 1, elapsed / 1.31f);
+            float settle = Mathf.SmoothStep(0, 1, (elapsed - 1.15f) / 1.1f);
+            if (page == Page.Match)
+                Time.timeScale = Mathf.SmoothStep(.28f, 1, (elapsed - .22f) / .7f);
+            var enemy = island.rival;
+            Vector3 basePoint = enemy.root.position;
+            Vector3 focus = Vector3.Lerp(basePoint + Vector3.up * .56f, enemy.head.position, .63f);
+            float distance = u.Wide ? 2.65f : Mathf.Max(3.55f, 2.06f / cam.aspect);
+            var endpoint = basePoint + new Vector3(finishSide * distance, 1.36f + .72f * settle, .12f + .58f * settle);
+            var start = shotCamera;
+            var position = Vector3.Lerp(start, endpoint, travel);
+            position.y += Mathf.Sin(travel * Mathf.PI) * 1.5f;
+            var facing = Quaternion.LookRotation(focus - position);
+            facing = Quaternion.Slerp(shotRotation, facing, Mathf.SmoothStep(0, 1, elapsed / .43f));
+            float fov = Mathf.Lerp(shotFov, (u.Wide ? 40 : 49) + 5 * settle, travel);
+            ReturnToWinner(elapsed, position, facing, fov);
+        }
+
         float reloadDelay;
         void Fire(bool local)
         {
@@ -221,8 +283,12 @@ namespace Cay
             performer.Sight(new Vector3(duel.ShotPoint.x, duel.ShotPoint.y, local ? Duel.Distance : 0));
             performer.Fire(impulse);
             performer.Align(0);
-            fx.Emit(0, performer.Muzzle, .3f * Mathf.Sqrt(impulse)); fx.Sfx(n == 2 ? "cannon" : "rifle", .79f, n == 1 ? 1.3f : 1); fx.Sfx("bolt", .39f);
-            if (local)
+            bool launch = duel.phase == Phase.Flight;
+            var muzzle = launch ? CinematicMuzzle(performer.rifle, n) : performer.Muzzle;
+            if (launch) Launch(muzzle);
+            fx.Emit(0, launch ? muzzle + axis * .036f : muzzle, (launch ? .055f : .3f) * Mathf.Sqrt(impulse), launch);
+            fx.Sfx(n == 2 ? "cannon" : "rifle", .79f, n == 1 ? 1.3f : 1); fx.Sfx("bolt", .39f);
+            if (local && !launch)
             {
                 kick = book.combat.recoil[n];
                 if (duel.gun.reload > 0) reloadDelay = .17f;
@@ -250,11 +316,16 @@ namespace Cay
             bool guarded = victim.absorbed > 0;
             bool fatal = victim.health <= 0;
             bool heavy = dealt >= book.combat.heavyHit;
+            if (fatal && !home) fx.Sfx("ping", .56f, .77f);
             if (dealt > 0 || guarded)
             {
                 if (!fatal) (home ? island.scout : island.rival).Pose("Hit Reaction", guarded ? .085f : .04f, blast ? .32f : guarded ? .11f : heavy ? .24f : .145f);
-                if (!blast) fx.Emit(1, pos, (guarded ? .13f : heavy ? .29f : .21f) * duel.ImpactScale);
-                fx.Sfx(guarded ? "tap" : "ping", guarded ? .5f : .28f, guarded ? 1.6f : hit == Hit.Head ? 1.4f : 1);
+                if (!blast)
+                {
+                    bool finalHit = fatal && !home;
+                    fx.Emit(1, finalHit ? pos - axis * .16f : pos, (fatal ? .4f : guarded ? .13f : heavy ? .29f : .21f) * duel.ImpactScale, finalHit);
+                }
+                if (!fatal) fx.Sfx(guarded ? "tap" : "ping", guarded ? .5f : .28f, guarded ? 1.6f : hit == Hit.Head ? 1.4f : 1);
                 if (home) { shake = blast ? .12f : heavy ? .095f : .05f; fx.Buzz(); }
             }
             string caption = dealt > 0 || guarded ? (fatal ? "K.O.  " : guarded ? (hit == Hit.Head ? "HELMET  " : "ARMOR  ") : hit == Hit.Head ? "HEADSHOT  " : hit == Hit.Graze ? "GRAZE  " : hit == Hit.Critical ? "CRITICAL  " : blast ? "BLAST  " : "HIT  ") + "-" + dealt :
@@ -323,7 +394,13 @@ namespace Cay
                 still = pointer < 0 && trigger < 0 && duel.gun.reload <= 0 ? still + dt : 0;
                 if (!p.sticky && still > 1.15f) scoped = false;
             }
-            duel.Tick(dt, move); island.Tick(); PoseActors(dt); CameraStep(dt); HudStep(dt);
+            bool finishing = duel.VictorySequence;
+            float finishDelta = Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+            duel.Tick(finishing ? finishDelta : dt, move);
+            island.Tick(); PoseActors(dt);
+            if (duel.phase == Phase.Flight) return;
+            if (!finishing) CameraStep(dt);
+            HudStep(dt);
             float speed = Mathf.Abs(duel.player.speed);
             if (speed < .1f) steps = 0;
             else if ((steps -= dt * speed / Footwork.CycleLength(speed)) <= 0)
@@ -331,14 +408,27 @@ namespace Cay
                 steps += .5f;
                 fx.Sfx("step", .36f);
             }
-            if (duel.phase == Phase.Finish && duel.left <= 0) Go(Page.Results);
+            if (duel.phase == Phase.Finish && duel.left <= 0)
+            {
+                if (duel.Won)
+                {
+                    FinishCamera();
+                    p.Victory(mission, book);
+                    fx.Music("win", false);
+                }
+                Go(Page.Results);
+            }
         }
         void LateUpdate()
         {
             preview?.Tick();
+            if (page == Page.Match && duel.phase == Phase.Flight) FollowShot(1 - duel.left / Duel.FlightSeconds);
+            if (page == Page.Match && duel.phase == Phase.Finish && duel.Won) FinishCamera();
+            if (page == Page.Results && victoryFade) victoryFade.alpha = Mathf.SmoothStep(0, 1, age * 4);
         }
         void PoseActors(float dt)
         {
+            if (duel.phase == Phase.Flight) return;
             bool finish = duel.phase == Phase.Finish;
             if (reloadDelay > 0 && (reloadDelay -= dt) <= 0 && duel.gun.reload > 0 && !finish)
             {
@@ -347,11 +437,15 @@ namespace Cay
             island.scout.Sight(duel.phase == Phase.Attack && duel.gun.reload <= 0 ? new Vector3(aim.x, aim.y + kick, Duel.Distance) : null);
             bool aiming = duel.phase == Phase.Defense || (duel.phase == Phase.Hide && duel.left <= .25f);
             island.rival.Sight(aiming ? new Vector3(duel.mark.x, duel.mark.y, 0) : null);
-            island.scout.Update(duel.player, false, finish, duel.phase == Phase.Attack, dt);
+            bool celebrate = finish && (!duel.Won || Duel.VictorySeconds - duel.left >= Duel.CheerAt);
+            island.scout.Update(duel.player, false, celebrate, duel.phase == Phase.Attack, dt);
             island.rival.Update(duel.enemy, true, finish, aiming, dt);
+            if (finish && duel.Won) island.rival.anim.speed = 1.22f;
         }
         void CameraStep(float dt)
         {
+            if (duel.phase == Phase.Flight) return;
+            if (duel.phase == Phase.Finish && duel.Won) { FinishCamera(); return; }
             var t = cam.transform; var phase = duel.phase; float x = duel.player.x;
             viewX = Mathf.Lerp(viewX, x, 1 - Mathf.Exp(-12 * dt));
             zoom = Mathf.Lerp(zoom, scoped ? 1 : 0, 1 - Mathf.Exp(-17 * dt));

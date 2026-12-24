@@ -10,6 +10,7 @@ namespace Cay
         void OnEnable() => EnhancedTouchSupport.Enable();
         void OnDisable()
         {
+            if (duel != null && duel.VictorySequence) Time.timeScale = 1;
             CancelPress();
             EnhancedTouchSupport.Disable();
         }

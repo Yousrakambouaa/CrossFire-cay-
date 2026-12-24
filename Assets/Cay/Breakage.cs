@@ -53,6 +53,7 @@ namespace Cay
                 return m;
             }
             stone = Paint(new Color(.61f, .565f, .49f));
+            stone.SetFloat("_Ink", .18f);
             oak = Paint(new Color(.51f, .235f, .085f));
             grain = Paint(new Color(.83f, .465f, .19f));
             charcoal = Paint(new Color(.114f, .067f, .043f));
@@ -165,15 +166,21 @@ namespace Cay
                 }
                 p.body.rotation = Quaternion.Euler(0, Range(-23, 23), Range(-18, 18));
                 p.velocity = new Vector3(Range(-1.7f, 1.7f), plank ? Range(-.8f, .68f) : Range(.5f, 2.35f), Range(-1.9f, -.2f));
+                if (!wood && !fire)
+                {
+                    p.velocity *= broken ? .78f : .62f;
+                    if (b.home) p.velocity.z *= -1;
+                }
                 p.spin = new Vector3(Range(-270, 270), Range(-155, 155), Range(-340, 340));
                 p.bounced = false; p.age = 0; p.life = plank ? 1.18f : broken ? .85f : .46f;
                 p.body.gameObject.SetActive(true);
             }
             var cloud = clouds[cloudIndex++ % clouds.Length];
             cloud.image.sprite = fire ? smoke : dust;
-            cloud.tint = fire ? new Color(.42f, .38f, .35f, .66f) : wood ? new Color(1, .69f, .42f, .73f) : new Color(.95f, .98f, 1, .8f);
+            cloud.tint = fire ? new Color(.42f, .38f, .35f, .66f) : wood ? new Color(1, .69f, .42f, .73f) : new Color(.86f, .79f, .69f, .63f);
             cloud.origin = origin; cloud.age = 0; cloud.life = fire ? .86f : broken ? .4f : .24f;
             cloud.radius = fire ? 1.52f : broken ? (wood ? 1.02f : .62f) : .32f;
+            if (!wood && !fire && secondary && !broken) cloud.radius *= .45f;
             cloud.image.gameObject.SetActive(true);
             Puff(cloud);
         }

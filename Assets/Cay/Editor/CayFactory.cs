@@ -27,6 +27,7 @@ namespace Cay
             if (!map) throw new Exception("No paint for " + name);
             var mat = Create(new Material(Shader.Find("Cay/Printed color")), name + ".mat");
             mat.mainTexture = map; mat.mainTextureScale = Vector2.one * tiles; mat.SetFloat("_Ink", ink);
+            if (name == "Intact concrete block") mat.SetFloat("_Stone", .72f);
             mat.SetFloat("_Flow", name == "Water" ? 1 : 0); mat.SetFloat("_Cull", name.StartsWith("Reward chest") ? 0 : 2); EditorUtility.SetDirty(mat); return mat;
         }
         static AnimatorController Motion()

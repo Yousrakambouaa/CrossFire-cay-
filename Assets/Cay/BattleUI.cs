@@ -6,7 +6,7 @@ namespace Cay
     public partial class CayGame
     {
         Text phaseText, ammo, hp1, hp2, hint, notice, guide, wallet;
-        RawImage hpFill, foeFill, timeFill, laser, reticle, word, flash;
+        RawImage hpFill, foeFill, timeFill, laser, word, flash;
         RectTransform scope, arrows;
         float hp, enemyHp, popupTime;
         Texture2D aperture, glow;
@@ -38,7 +38,7 @@ namespace Cay
         {
             cachedHealth = cachedRival = cachedCash = cachedSeconds = -1;
             cachedAmmo = int.MinValue;
-            if (duel.phase == Phase.Finish) return;
+            if (duel.phase is Phase.Finish or Phase.Flight) return;
             DrawSight();
             arrows = u.Box(X, H - (u.Wide ? 47 : 86), u.Wide ? W : 363, 72, u.Wide ? Color.clear : new Color(.024f, .048f, .085f, .88f)).rectTransform;
             if (u.Wide)
@@ -49,7 +49,7 @@ namespace Cay
             u.Label("<    LEFT", u.Wide ? 92 : 86, 36, 152, 45, 22, Gold, true, false, arrows);
             u.Label("RIGHT    >", u.Wide ? W - 92 : 273, 36, 152, 45, 22, Gold, true, false, arrows);
             if (!u.Wide) u.Box(181, 36, 2, 48, White, arrows);
-            laser = u.Box(X, Y, 3, 220, Red); reticle = u.Art("Scope", X, Y, 69, 69); reticle.color = Red;
+            laser = u.Box(X, Y, 3, 220, Red);
             hp1 = Health(85, book.names[p.actor], out hpFill); hp2 = Health(W - 85, book.names[duel.level.rival], out foeFill);
             u.Button("", u.Wide ? W - 199 : X, 40, 52, 51, () => Go(Page.Pause), 1, 18, "Icon6");
             phaseText = u.Label("", X, u.Wide ? 21 : 101, u.Wide ? 193 : 185, 40, u.Wide ? 21 : 26, White, true, true);
@@ -78,7 +78,7 @@ namespace Cay
         }
         void HudStep(float dt)
         {
-            var f = duel.phase; if (f == Phase.Finish) return;
+            var f = duel.phase; if (f is Phase.Finish or Phase.Flight) return;
             hp = Mathf.MoveTowards(hp, duel.player.health, dt * 194); enemyHp = Mathf.MoveTowards(enemyHp, duel.enemy.health, dt * 194);
             hpFill.rectTransform.sizeDelta = new Vector2(hp / duel.player.max * 137, 11);
             foeFill.rectTransform.sizeDelta = new Vector2(enemyHp / duel.enemy.max * 137, 11);
@@ -111,7 +111,7 @@ namespace Cay
             hint.text = off ? scoped ? "DRAG TO AIM    /    TAP TO FIRE" : "TAP TO SCOPE" : hide ? "SLIDE TO COVER    /    GRAB CASH" : danger ? duel.Locked ? "MOVE NOW!" : "SLIDE TO DODGE" : duel.level.title.ToUpperInvariant();
             popupTime -= dt; notice.enabled = popupTime > 0; word.enabled = popupTime > 0 && word.texture;
             notice.rectTransform.anchoredPosition = new Vector2(X, u.Wide ? -69 - 20 * popupTime : -u.mid + 142 - 36 * popupTime);
-            laser.enabled = reticle.enabled = danger;
+            laser.enabled = danger;
         }
         // Refresh after the arm solve so the warning starts on the current muzzle.
         void UpdateThreatLine()
@@ -125,8 +125,7 @@ namespace Cay
                 laser.rectTransform.anchoredPosition = Vector2.Scale((a + z) / 2, new Vector2(1, -1));
                 laser.rectTransform.sizeDelta = new Vector2(duel.Locked ? 5 : 2, d.magnitude);
                 laser.rectTransform.localEulerAngles = Vector3.forward * (Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
-                reticle.rectTransform.anchoredPosition = new Vector2(z.x, -z.y);
-                laser.color = reticle.color = duel.Locked ? Red : Gold;
+                laser.color = duel.Locked ? Red : Gold;
             }
         }
         void Paused()

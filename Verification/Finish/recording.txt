@@ -1,0 +1,24 @@
+Starting
+Landscape audio True
+PASS single fracture
+PASS open gap
+PASS launch 247
+Impact 292
+PASS slow motion and shot lockout
+PASS one reward, time restored, finish frames 163
+PASS Landscape results
+PASS Victory Idle playback 1.016666
+PASS single impact, chest opened and revealed
+Effects peak 0.3934342
+Portrait audio True
+PASS single fracture
+PASS open gap
+PASS launch 230
+Impact 275
+PASS slow motion and shot lockout
+PASS one reward, time restored, finish frames 163
+PASS Portrait results
+PASS Victory Idle playback 1.016666
+PASS single impact, chest opened and revealed
+Effects peak 0.3632103
+DONE

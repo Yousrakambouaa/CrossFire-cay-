@@ -1,0 +1,56 @@
+Starting
+Play Android
+Home Home
+PASS same-frame input system tap
+Crew Crew
+Viper Crew
+Contracts Campaign
+Settings Settings
+Store Store
+Armory Armory
+Chest Chest
+Prize Chest
+Intro Match
+Ready Match
+Scope Match
+Wall Match
+Crack Match
+Fracture Match
+Rubble Match
+Impacts Match
+Shots 3 health 105
+Wood0 Match
+Boards0 Match
+Wood1 Match
+Boards1 Match
+Wood2 Match
+Boards2 Match
+Barrel Match
+Smoke Match
+PASS seven consecutive scoped shots, crate collapse, barrel and active renderer materials
+Hide Match
+Defense Match
+Editor defense, 450x900 render texture, 121 frames over 2.004 seconds
+Pause Pause
+Gear Match
+Won Results
+Reward Chest
+Defeat Results
+PASS Play Mode
+PASS zones, falloff, cadence, reload, purchase, gear, merge, chest, save round trip
+PASS 30 victories and 30 zero-shot defeats across all contracts
+PASS both walls, fracture, open gap, adjacent cover and shot through gap
+PASS unsupported course settles and blocks its new location
+PASS cover removal and single barrel event
+PASS lethal barrel flight, contact and single splash
+Home800 Home
+Home1000 Home
+Rifle Aiming Idle Home
+Idle Crouching Home
+Victory Idle Home
+Reloading Home
+Strafe Left Home
+Firing Rifle Home
+Hit Reaction Home
+PASS 48 cast and loadout combinations, six poses, finite transform checks
+DONE

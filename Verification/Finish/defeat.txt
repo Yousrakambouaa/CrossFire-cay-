@@ -1,0 +1,16 @@
+Starting
+DefeatLandscape audio True
+Impact 54
+PASS regular defeat
+PASS no reward, time restored, finish frames 68
+PASS DefeatLandscape results
+PASS retry
+Effects peak 0.309528
+DefeatPortrait audio True
+Impact 54
+PASS regular defeat
+PASS no reward, time restored, finish frames 68
+PASS DefeatPortrait results
+PASS retry
+Effects peak 0.309528
+DONE

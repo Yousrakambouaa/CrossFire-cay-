@@ -41,8 +41,17 @@ namespace Cay
         {
             click.clip = book.Audio(bright ? "ping" : "click"); click.volume = p.ui * (bright ? .36f : .65f); click.pitch = UnityEngine.Random.Range(1, 1.12f); click.Play();
         }
-        public void Emit(int kind, Vector3 at, float size = 1)
+        public void Emit(int kind, Vector3 at, float size = 1, bool cinematic = false)
         {
+            // The previous shot can still have live particles when time slows down.
+            if (cinematic)
+            {
+                for (int i = 0; i < bursts.GetLength(1); i++)
+                {
+                    if (bursts[kind, i]) bursts[kind, i].SetActive(false);
+                    expiry[kind, i] = 0;
+                }
+            }
             int slot = next[kind]++ % (p.high ? 3 : 1); var g = bursts[kind, slot];
             if (!g) { g = bursts[kind, slot] = Object.Instantiate(book.particles[kind], anchor); }
             g.SetActive(false); g.transform.position = at; g.transform.localScale = Vector3.one * size;
@@ -55,7 +64,15 @@ namespace Cay
                     main.scalingMode = ParticleSystemScalingMode.Hierarchy;
                     main.simulationSpeed = 1.65f;
                 }
-                ps.Clear(false); ps.Play(false);
+                if (kind == 0)
+                {
+                    var main = ps.main;
+                    main.simulationSpeed = cinematic ? 4 : 1;
+                }
+                ps.Clear(false);
+                // The first few milliseconds of the burst are empty at low time scales.
+                if (cinematic) ps.Simulate(kind == 0 ? .10f : .056f, false, true, false);
+                ps.Play(false);
             }
         }
         public void Tick()

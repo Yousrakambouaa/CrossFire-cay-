@@ -128,7 +128,7 @@ namespace Cay
                 yield return new WaitForSeconds(.46f); yield return Shot(key + "Defense");
                 while (d.phase == Phase.Defense) yield return null;
                 for (int i = 0; i < 10 && d.phase == Phase.Attack; i++) { d.Shoot(new Vector2(d.enemy.x, d.enemy.Head)); yield return new WaitForSeconds(.44f); }
-                yield return new WaitForSeconds(2.9f); yield return Shot(key + "Win"); Check(g.page == Page.Results && d.Won, "win " + key);
+                yield return new WaitForSeconds(Duel.VictorySeconds + .6f); yield return Shot(key + "Win"); Check(g.page == Page.Results && d.Won, "win " + key);
                 int credit = g.p.cash;
                 Size(wide ? 600 : 800, wide ? 800 : 600);
                 yield return Shot(key + "ResultTurn");
