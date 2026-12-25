@@ -35,40 +35,6 @@ namespace Cay
             u.Button("STORE", 108, H - 37, 177, 54, () => { item = 0; Go(Page.Store); }, 1, 20, "Gear6");
             u.Button("ARMORY", 292, H - 37, 177, 54, () => { item = p.rifle; Go(Page.Armory); }, 1, 20, "Icon3");
         }
-        int campaignArena;
-        void ArenaTabs(float y, float width)
-        {
-            int first = campaignArena == 0 ? 0 : 4 + campaignArena * 2;
-            string state = first >= p.stage ? "LOCKED  /  CLEAR " + first : p.cleared + " OF " + book.missions.Length + " CLEARED";
-            u.Button("<", X - width, y, 49, 38, () => { campaignArena = (campaignArena + CayBook.Arenas.Length - 1) % CayBook.Arenas.Length; Draw(); }, 1, 22);
-            u.Label($"ARENA 0{campaignArena + 1}   /   {state}", X, y, width * 2 - 54, 30, 14, Mint, true, true);
-            u.Button(">", X + width, y, 49, 38, () => { campaignArena = (campaignArena + 1) % CayBook.Arenas.Length; Draw(); }, 1, 22);
-            if (campaignArena == 0) return;
-            float height = u.Wide ? H - 214 : Mathf.Max(72, H - 398);
-            float w = Mathf.Min(W - 48, height * 2.1f);
-            var art = Resources.Load<Texture2D>("Arenas/Preview" + campaignArena);
-            if (!art) art = Resources.Load<Texture2D>("Arenas/Home" + campaignArena);
-            var preview = u.Box(X, u.Wide ? 112 + height * .5f : 184 + height * .5f, w, height, White);
-            preview.texture = art;
-            float ratio = w * art.height / (height * art.width);
-            float dx = Mathf.Min(1, ratio), dy = Mathf.Min(1, 1 / ratio);
-            preview.uvRect = new Rect((1 - dx) / 2, (1 - dy) / 2, dx, dy);
-        }
-        void Campaign()
-        {
-            Header(CayBook.Arenas[campaignArena].ToUpperInvariant());
-            ArenaTabs(153, 155);
-            for (int slot = 0; slot < (campaignArena == 0 ? 6 : 2); slot++)
-            {
-                int i = campaignArena == 0 ? slot : 4 + campaignArena * 2 + slot;
-                int id = i; var level = book.missions[i]; float y = campaignArena == 0 ? 212 + (H - 276) * slot / 5 : H - 151 + slot * 86;
-                u.Button("", 200, y, 362, 68, i < p.stage ? () => { mission = id; p.selectedContract = id + 1; p.Save(); Home(); } : null, i == mission ? 3 : 1);
-                u.Art(i < p.cleared ? "Badge8" : i < p.stage ? "Badge2" : "Badge6", 53, y, 33, 35);
-                u.Label(level.title, 178, y - 9, 195, 31, 20, i == mission ? Ink : White, true);
-                u.Label(book.names[level.rival] + "   /   " + level.health + " HP", 178, y + 12, 190, 22, 13, i == mission ? Ink : Mint);
-                u.Label("$" + level.reward, 329, y, 72, 25, 18, i == mission ? Ink : Gold, true);
-            }
-        }
         string Stat(int i)
         {
             var x = book.items[i]; int rank = Mathf.Max(1, p.bags[i].Rank);

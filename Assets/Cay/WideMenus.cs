@@ -29,7 +29,7 @@ namespace Cay
             switch (page)
             {
                 case Page.Home: WideHome(); break;
-                case Page.Campaign: WideCampaign(); break;
+                case Page.Campaign: Campaign(); break;
                 case Page.Store: case Page.Armory: WideGear(page == Page.Store); break;
                 case Page.Crew: WideCrew(); break;
                 case Page.Settings: WideSettings(); break;
@@ -65,23 +65,6 @@ namespace Cay
                     if (id == 0) Go(Page.Campaign);
                     else { item = id == 1 ? 0 : p.rifle; Go(id == 1 ? Page.Store : Page.Armory); }
                 }, 1, width < 135 ? 15 : 18, i == 0 ? null : i == 1 ? "Gear6" : "Icon3");
-            }
-        }
-        void WideCampaign()
-        {
-            WideHeader(CayBook.Arenas[campaignArena].ToUpperInvariant());
-            ArenaTabs(86, 167);
-            float step = Mathf.Min(385, (W - 24) / 2), dy = Mathf.Min(108, (H - 114) / 3);
-            for (int slot = 0; slot < (campaignArena == 0 ? 6 : 2); slot++)
-            {
-                int i = campaignArena == 0 ? slot : 4 + campaignArena * 2 + slot;
-                int id = i; var level = book.missions[i];
-                float x = X + (slot % 2 - .5f) * step, y = campaignArena == 0 ? (H + 104) * .5f + (slot / 2 - 1) * dy : H - 52;
-                u.Button("", x, y, step - 10, 78, i < p.stage ? () => { mission = id; p.selectedContract = id + 1; p.Save(); Home(); } : null, i == mission ? 3 : 1);
-                u.Art(i < p.cleared ? "Badge8" : i < p.stage ? "Badge2" : "Badge6", x - step * .39f, y, 33, 35);
-                u.Label(level.title, x - 9, y - 11, step * .55f, 29, 20, i == mission ? Ink : White, true);
-                u.Label(book.names[level.rival] + "   /   " + level.health + " HP", x - 9, y + 13, step * .55f, 23, 13, i == mission ? Ink : Mint);
-                u.Label("$" + level.reward, x + step * .35f, y, 65, 25, 18, i == mission ? Ink : Gold, true);
             }
         }
         void WideGear(bool shop)

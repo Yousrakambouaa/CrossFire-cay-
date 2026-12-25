@@ -86,11 +86,17 @@ namespace Cay
             page.anchoredPosition = offset;
             foreach (var a in buttons) a.rect.localScale = Vector3.Lerp(a.rect.localScale, Vector3.one * (a.down ? .92f : 1), Time.unscaledDeltaTime * 32);
         }
+        public ActionZone Zone(RectTransform rect, Rect bounds, Action click)
+        {
+            var zone = new ActionZone { rect = rect, bounds = bounds, act = click };
+            buttons.Add(zone);
+            return zone;
+        }
         public ActionZone Find(Vector2 v)
         {
             for (int i = buttons.Count - 1; i >= 0; i--) if (buttons[i].bounds.Contains(v)) return buttons[i]; return null;
         }
-        RectTransform Node(string name, float x, float y, float w, float h, Transform parent = null)
+        public RectTransform Node(string name, float x, float y, float w, float h, Transform parent = null)
         {
             var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             rt.SetParent(parent ? parent : page, false); rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = Vector2.one * .5f;

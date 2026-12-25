@@ -112,15 +112,15 @@ namespace Cay
                             g.mission=10;
                             g.p.stage=12; g.p.cleared=11;
                             Go(Page.Campaign);
-                            Tap(new Vector2(ui.Center+(wide?167:155),wide?86:153));
-                            var first = wide ? new Vector2(ui.Center-Mathf.Min(385,(ui.W-24)/2)*.5f,ui.H-52) :
-                                new Vector2(200,ui.H-151);
-                            Tap(first);
-                            Check(g.mission==10 && g.page==Page.Campaign,tag+" lock");
+                            var open=typeof(CayGame).GetMethod("OpenContracts",Hidden);
+                            open.Invoke(g,new object[]{4});
+                            Check(!(bool)typeof(CayGame).GetField("contractsOpen",Hidden).GetValue(g),tag+" lock");
                             g.p.stage=13; g.p.cleared=12;
-                            typeof(CayGame).GetMethod("Draw",Hidden).Invoke(g,null);
-                            Tap(first);
-                            Check(g.mission==12 && g.page==Page.Home && g.p.selectedContract==13,tag+" selection");
+                            open.Invoke(g,new object[]{4});
+                            yield return null; yield return null; yield return null;
+                            Tap(new Vector2(wide?Mathf.Min(ui.W*.44f,430)/2:200,ui.H-43));
+                            Check(g.mission==12 && g.page==Page.Match && g.p.selectedContract==13,tag+" selection");
+                            Go(Page.Home);
                             File.AppendAllText(Dir+"Review.txt",tag+" save migration, locks, selection and replay PASS\n");
                         }
                         g.p.stage = 14; g.p.cleared = 13;

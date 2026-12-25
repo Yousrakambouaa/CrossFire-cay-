@@ -148,6 +148,7 @@ namespace Cay
         {
             switch (page)
             {
+                case Page.Campaign: if (contractsOpen) { contractsOpen = false; Draw(); } else Home(); break;
                 case Page.Match: if (scoped) scoped = false; else if (duel.phase != Phase.Finish && duel.phase != Phase.Flight) Go(Page.Pause); break;
                 case Page.Settings: Go(fromSettings); break;
                 case Page.Reset: Go(Page.Settings); break;
@@ -163,7 +164,12 @@ namespace Cay
         }
         void Go(Page next)
         {
-            if (next == Page.Campaign) campaignArena = CayBook.Arena(mission);
+            if (next == Page.Campaign)
+            {
+                contractsOpen = false;
+                campaignArena = CayBook.Arena(mission);
+            }
+            if (page == Page.Campaign && next != Page.Campaign) CloseOperations();
             CancelPress(); page = next; age = 0;
             Time.timeScale = page == Page.Pause || page == Page.Settings && fromSettings == Page.Pause ? 0 : 1;
             if (next == Page.Home)
@@ -409,6 +415,7 @@ namespace Cay
                 if (page == Page.Results || page == Page.Pause) CameraStep(0);
             }
             age += Time.unscaledDeltaTime; u.Animate(age); fx.Tick();
+            if (page == Page.Campaign) OperationsStep();
             ReadInput();
             if (page != Page.Match && island != null) island.Tick();
             if (page == Page.Chest) ChestStep(dt);
@@ -439,7 +446,9 @@ namespace Cay
                 if (duel.Won)
                 {
                     FinishCamera();
+                    int previous = CayBook.Arena(p.stage - 1);
                     p.Victory(mission, book);
+                    if (CayBook.Arena(p.stage - 1) > previous) unlockedOperation = previous + 1;
                     fx.Music("win", false);
                 }
                 Go(Page.Results);

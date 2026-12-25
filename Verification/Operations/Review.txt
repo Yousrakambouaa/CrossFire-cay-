@@ -1,0 +1,31 @@
+Unity Editor Play Mode
+PASS L locked card
+PASS L swipe
+PASS L enter 0
+PASS L back 0
+PASS L enter 1
+PASS L back 1
+PASS L enter 2
+PASS L back 2
+PASS L enter 3
+PASS L back 3
+PASS L enter 4
+PASS L back 4
+PASS L replay selection
+PASS L deploy
+PASS P locked card
+PASS P swipe
+PASS P enter 0
+PASS P back 0
+PASS P enter 1
+PASS P back 1
+PASS P enter 2
+PASS P back 2
+PASS P enter 3
+PASS P back 3
+PASS P enter 4
+PASS P back 4
+PASS P replay selection
+PASS P deploy
+PASS profile unchanged
+DONE

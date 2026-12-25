@@ -37,6 +37,8 @@ namespace Cay
             if (mouse != null)
             {
                 Vector2 v = u.Point(mouse.position.ReadValue());
+                if (page == Page.Campaign && !contractsOpen && pointer < 0 && mouse.scroll.ReadValue().y != 0)
+                    ScrollOperations(-Mathf.Sign(mouse.scroll.ReadValue().y));
                 if (mouse.leftButton.wasPressedThisFrame) Press(10000, v);
                 if (mouse.leftButton.isPressed) Drag(10000, v);
                 if (mouse.leftButton.wasReleasedThisFrame) Release(10000, v);
@@ -76,6 +78,7 @@ namespace Cay
             }
             if (pointer >= 0) return;
             pointer = id; rebase = false; last = start = at; held = u.Find(at); distance = downTime = 0; downTime = Time.unscaledTime; entering = false;
+            if (page == Page.Campaign && !contractsOpen) BeginScroll(at);
             if (held != null) { held.down = true; return; }
             if (page != Page.Match) return;
             if (duel.phase == Phase.Attack && !scoped) { Scope(); entering = true; }
@@ -100,6 +103,7 @@ namespace Cay
                 return;
             }
             Vector2 delta = (at - last) * u.shortScale; distance += delta.magnitude; last = at;
+            if (page == Page.Campaign && !contractsOpen && DragOperations(at)) return;
             if (held != null) { held.down = held.bounds.Contains(at); return; }
             if (page != Page.Match) return;
             if (scoped) Aim(new Vector2(delta.x, -delta.y) * .012f);
@@ -117,7 +121,7 @@ namespace Cay
         {
             if (trigger == id) { trigger = -1; still = 0; return; }
             if (pointer != id) return;
-            Drag(id, at); pointer = -1; move = 0; still = 0;
+            Drag(id, at); if (page == Page.Campaign && !contractsOpen) EndScroll(); pointer = -1; move = 0; still = 0;
             if (held != null)
             {
                 var button = held; held = null; button.down = false;
