@@ -14,6 +14,7 @@ namespace Cay
     public class Profile
     {
         public int cash = 200, stage = 1, cleared, rifle, actor, roster = 1, chests = 1, opened, wins;
+        public int selectedContract;
         public int orientation; // 0 automatic, 1 portrait, 2 landscape
         public bool helmet, vest, shake = true, haptic = true, high = true, sticky;
         public float music = .46f, sfx = .8f, ui = .7f, aim = 1;
@@ -28,7 +29,13 @@ namespace Cay
                 var p = JsonUtility.FromJson<Profile>(PlayerPrefs.GetString(key, ""));
                 if (p != null && p.bags?.Length == 5 && p.bags.All(s => s?.count?.Length == 6)
                     && p.bags[0].Rank > 0 && p.actor >= 0 && p.actor < 4 && p.rifle >= 0 && p.rifle < 3
-                    && p.bags[p.rifle].Rank > 0 && p.stage >= 1 && p.stage <= 6) return p;
+                    && p.bags[p.rifle].Rank > 0 && p.stage >= 1 && p.stage <= 12)
+                {
+                    // Old profiles capped stage at six even after clearing High Tide.
+                    if (p.stage == 6 && p.cleared == 6) p.stage = 7;
+                    if (p.selectedContract < 1 || p.selectedContract > p.stage) p.selectedContract = p.stage;
+                    return p;
+                }
             }
             catch (ArgumentException) { }
             return new Profile();
@@ -57,7 +64,7 @@ namespace Cay
         public void Collect(int amount) { cash += amount; Save(); }
         public void Victory(int index, CayBook b)
         {
-            wins++; chests++; cleared = Mathf.Max(cleared, index + 1); stage = Mathf.Min(b.missions.Length, cleared + 1); Collect(b.missions[index].reward);
+            wins++; chests++; cleared = Mathf.Max(cleared, index + 1); stage = Mathf.Min(b.missions.Length, cleared + 1); selectedContract = stage; Collect(b.missions[index].reward);
         }
         public bool Open(out int coins, out int drop)
         {

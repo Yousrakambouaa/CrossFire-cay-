@@ -253,6 +253,66 @@ MonoBehaviour:
     speed: 2.5
     interval: 1.24
     error: 0.14
+  - title: Dust Patrol
+    rival: 1
+    layout: 3
+    health: 185
+    damage: 32
+    reward: 310
+    duration: 7
+    speed: 1.8
+    interval: 1.45
+    error: 0.19
+  - title: Fort Mirage
+    rival: 2
+    layout: 4
+    health: 224
+    damage: 36
+    reward: 345
+    duration: 7
+    speed: 1.7
+    interval: 1.42
+    error: 0.17
+  - title: Haywire
+    rival: 1
+    layout: 5
+    health: 199
+    damage: 35
+    reward: 365
+    duration: 7
+    speed: 2.1
+    interval: 1.36
+    error: 0.17
+  - title: Silo Siege
+    rival: 3
+    layout: 6
+    health: 206
+    damage: 36
+    reward: 395
+    duration: 6.8
+    speed: 2.4
+    interval: 1.28
+    error: 0.15
+  - title: Gridlock
+    rival: 2
+    layout: 7
+    health: 235
+    damage: 37
+    reward: 420
+    duration: 7
+    speed: 1.9
+    interval: 1.33
+    error: 0.16
+  - title: Last Exit
+    rival: 3
+    layout: 8
+    health: 222
+    damage: 38
+    reward: 475
+    duration: 6.6
+    speed: 2.5
+    interval: 1.24
+    error: 0.14
   cast:
   - Main player sniper
   - Enemy sniper

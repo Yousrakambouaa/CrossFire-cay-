@@ -13,6 +13,9 @@ namespace Cay
         Mesh original, armedMesh;
         bool heavy;
         float stockHeight;
+        // Measured muzzle rims in world metres, relative to the scaled rifle pivot.
+        Vector3 rim, barrelOffset;
+        public Vector3 Muzzle => rifle.position + rifle.rotation * rim;
         Vector3? sight;
         float impulse = 1;
         public void Sight(Vector3? point) => sight = point;
@@ -81,6 +84,13 @@ namespace Cay
             animator = anim; root = anim.transform; this.rifle = rifle; this.head = head; this.chest = chest;
             animatedWrist = anim.GetBoneTransform(HumanBodyBones.RightHand);
             heavy = actor == 2;
+            rim = weapon switch
+            {
+                0 => new Vector3(-.582f, .173f, -.019f),
+                1 => new Vector3(-.582f, .186f, -.010f),
+                _ => new Vector3(-.529f, .369f, -.046f)
+            };
+            barrelOffset = Quaternion.Euler(0, 90, 0) * rim;
             if (!library) library = Resources.Load<GripLibrary>("GripLibrary");
             skin = root.GetComponentInChildren<SkinnedMeshRenderer>();
             original = skin.sharedMesh; skin.sharedMesh = armedMesh = library.sleeves[actor];
@@ -146,7 +156,7 @@ namespace Cay
                 Vector3 direction = (sight.Value - anchor).normalized;
                 var aimed = Quaternion.LookRotation(direction, Vector3.up);
                 // Account for the offset from the trigger contact to the barrel axis.
-                var barrel = new Vector3(0, .13f, .57f) - trigger.contact;
+                var barrel = barrelOffset - trigger.contact;
                 aimed = Quaternion.LookRotation(sight.Value - anchor - aimed * barrel, Vector3.up);
                 q = Quaternion.Slerp(q, aimed, t);
             }
@@ -156,7 +166,7 @@ namespace Cay
             {
                 // The shoulder limits can move the stock. Re-sight from the constrained muzzle.
                 var axis = q * Vector3.forward;
-                var correction = Quaternion.FromToRotation(axis, sight.Value - origin - q * new Vector3(0, .13f, .57f));
+                var correction = Quaternion.FromToRotation(axis, sight.Value - origin - q * barrelOffset);
                 q = correction * q;
             }
             rifle.SetPositionAndRotation(origin, q * Quaternion.Euler(0, 90, 0));

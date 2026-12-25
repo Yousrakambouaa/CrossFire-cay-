@@ -1,0 +1,18 @@
+Unity Play Mode / Intel(R) HD Graphics 5500
+L6 save migration, locks, selection and replay PASS
+L6 Dust Patrol Bags destroyed, barrel, defense, cinematic victory PASS
+L8 Haywire Fence destroyed, barrel, defense, cinematic victory PASS
+L10 Gridlock Steel destroyed, barrel, defense, cinematic victory PASS
+L7 Fort Mirage Fence destroyed, barrel, defense, defeat PASS
+L9 Silo Siege Fence destroyed, barrel, defense, defeat PASS
+L11 Last Exit Steel destroyed, barrel, defense, defeat PASS
+L0 Palm Point Crate destroyed, barrel, defense, cinematic victory PASS
+P6 save migration, locks, selection and replay PASS
+P6 Dust Patrol Bags destroyed, barrel, defense, cinematic victory PASS
+P8 Haywire Fence destroyed, barrel, defense, cinematic victory PASS
+P10 Gridlock Steel destroyed, barrel, defense, cinematic victory PASS
+P7 Fort Mirage Fence destroyed, barrel, defense, defeat PASS
+P9 Silo Siege Fence destroyed, barrel, defense, defeat PASS
+P11 Last Exit Steel destroyed, barrel, defense, defeat PASS
+P0 Palm Point Crate destroyed, barrel, defense, cinematic victory PASS
+DONE

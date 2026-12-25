@@ -40,7 +40,10 @@ namespace Cay
             Vector2 fire = new Vector2(u.Wide ? W - 88 : 292, H - (u.Wide ? 54 : 86)) - c + Vector2.one * r;
             u.Art("Plate4", fire.x, fire.y, u.Wide ? 151 : 181, u.Wide ? 67 : 77, false, scope);
             u.Label("FIRE", fire.x, fire.y - 1, 141, 50, u.Wide ? 26 : 31, White, true, true, scope);
-            flash = u.Art("Burst2", r - 36, r + d * .37f, 95, 81, true, scope);
+            // A scoped camera is metres ahead of the rifle. Keep reflected light at the lens edge.
+            if (!glow) glow = Radial(true);
+            flash = u.Box(r, r + d * .42f, d * .78f, d * .41f, White, scope);
+            flash.texture = glow;
         }
         void WidePause()
         {

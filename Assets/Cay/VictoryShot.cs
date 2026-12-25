@@ -5,25 +5,14 @@ namespace Cay
     public partial class CayGame
     {
         VictoryShot round;
-        Vector3 departure, axis, side;
-
-        // Centers of the three imported muzzle rims, in scaled rifle space.
-        // Keep the existing gameplay sight and enemy targeting coordinates untouched.
-        static Vector3 CinematicMuzzle(Transform rifle, int weapon)
-        {
-            Vector3 offset = weapon switch
-            {
-                0 => new Vector3(-.582f, .173f, -.019f),
-                1 => new Vector3(-.582f, .186f, -.010f),
-                _ => new Vector3(-.529f, .369f, -.046f)
-            };
-            return rifle.position + rifle.rotation * offset;
-        }
+        Vector3 departure, arrivalPoint, axis, side;
 
         void Launch(Vector3 muzzle)
         {
             departure = muzzle;
-            axis = (duel.FlightTarget - muzzle).normalized;
+            arrivalPoint = duel.FlightHit == Hit.Blast ? duel.FlightTarget :
+                island.rival.Contact(duel.enemy, duel.FlightTarget, duel.FlightHit);
+            axis = (arrivalPoint - muzzle).normalized;
             side = Vector3.Cross(Vector3.up, axis).normalized * (muzzle.x > 0 ? -1 : 1);
             round = new GameObject("Finishing round").AddComponent<VictoryShot>();
             round.transform.SetParent(island.root, false);
@@ -38,14 +27,14 @@ namespace Cay
             float track = Mathf.SmoothStep(0, 1, t / .32f);
             float arrival = Mathf.SmoothStep(0, 1, (t - .76f) / .24f);
             float distance = Mathf.Lerp(Mathf.SmoothStep(0, 1, t * t * (2 - t)), t, .115f);
-            Vector3 tip = Vector3.Lerp(departure, duel.FlightTarget, distance);
+            Vector3 tip = Vector3.Lerp(departure, arrivalPoint, distance);
             round.transform.position = tip;
             round.transform.localScale = Vector3.one * Mathf.Clamp(Vector3.Distance(tip, departure) / .24f, .01f, 1);
             Vector3 offset = side * Mathf.Lerp(u.Wide ? 1.06f : 1.77f, .47f, track)
                 + Vector3.up * (Mathf.Lerp(.29f, .115f, track) + arrival * .44f)
                 + axis * (Mathf.Lerp(.16f, -.39f, track) - arrival * 2.24f);
             // Clear neighboring stacks when tracking low hits or a barrel detonation.
-            float clearance = Mathf.Max(0, 1.86f - duel.FlightTarget.y - .555f);
+            float clearance = Mathf.Max(0, 1.86f - arrivalPoint.y - .555f);
             offset.y += clearance * arrival;
             Vector3 focus = tip - axis * Mathf.Lerp(u.Wide ? .43f : .49f, .105f, track);
             cam.transform.SetPositionAndRotation(tip + offset, Quaternion.LookRotation(focus - tip - offset));

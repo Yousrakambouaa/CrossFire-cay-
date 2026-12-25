@@ -43,7 +43,7 @@ namespace Cay
         }
         void WideHome()
         {
-            u.Back(); u.Wallet(p.cash);
+            u.Back(arena: CayBook.Arena(mission)); u.Wallet(p.cash);
             u.Button("", W - 40, 35, 52, 48, () => { fromSettings = Page.Home; Go(Page.Settings); }, 1, 18, "Icon2");
             float x = Mathf.Min(W * .245f, 232);
             float y = (H - 400) * .43f;
@@ -53,7 +53,7 @@ namespace Cay
             u.Button("x " + p.chests, x + 74, H - 191, 141, 47, p.chests > 0 ? OpenChest : null, 1, 19, "Gear7");
             u.Box(x, H - 112, 298, 87, new Color(.025f, .05f, .09f, .93f));
             u.Box(x, H - 156, 298, 3, Gold);
-            u.Label("CONTRACT  " + (mission + 1).ToString("00") + "    /    06", x, H - 134, 290, 25, 14, Mint);
+            u.Label(CayBook.Arenas[CayBook.Arena(mission)].ToUpperInvariant() + "   /   " + (mission + 1).ToString("00"), x, H - 134, 290, 25, 14, Mint);
             u.Label(book.missions[mission].title.ToUpperInvariant(), x, H - 104, 289, 36, 26, White, true);
             u.Button("PLAY", x, H - 51, 312, 69, StartBattle, 3, 34, "Icon0");
             float width = Mathf.Min(178, (W - x - 192) / 3);
@@ -69,14 +69,15 @@ namespace Cay
         }
         void WideCampaign()
         {
-            WideHeader("PALM POINT");
-            u.Label("COASTAL CAMPAIGN     /     " + p.cleared + " OF 6 CLEARED", X, 89, 465, 31, 16, Mint, true, true);
+            WideHeader(CayBook.Arenas[campaignArena].ToUpperInvariant());
+            ArenaTabs(86, 167);
             float step = Mathf.Min(385, (W - 24) / 2), dy = Mathf.Min(108, (H - 114) / 3);
-            for (int i = 0; i < 6; i++)
+            for (int slot = 0; slot < (campaignArena == 0 ? 6 : 2); slot++)
             {
+                int i = campaignArena == 0 ? slot : 4 + campaignArena * 2 + slot;
                 int id = i; var level = book.missions[i];
-                float x = X + (i % 2 - .5f) * step, y = (H + 104) * .5f + (i / 2 - 1) * dy;
-                u.Button("", x, y, step - 10, 78, i < p.stage ? () => { mission = id; Home(); } : null, i == mission ? 3 : 1);
+                float x = X + (slot % 2 - .5f) * step, y = campaignArena == 0 ? (H + 104) * .5f + (slot / 2 - 1) * dy : H - 52;
+                u.Button("", x, y, step - 10, 78, i < p.stage ? () => { mission = id; p.selectedContract = id + 1; p.Save(); Home(); } : null, i == mission ? 3 : 1);
                 u.Art(i < p.cleared ? "Badge8" : i < p.stage ? "Badge2" : "Badge6", x - step * .39f, y, 33, 35);
                 u.Label(level.title, x - 9, y - 11, step * .55f, 29, 20, i == mission ? Ink : White, true);
                 u.Label(book.names[level.rival] + "   /   " + level.health + " HP", x - 9, y + 13, step * .55f, 23, 13, i == mission ? Ink : Mint);

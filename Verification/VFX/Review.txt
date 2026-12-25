@@ -1,0 +1,56 @@
+Unity Editor 6000.3.24f1 / Intel(R) HD Graphics 5500 / Direct3D11
+Landscape 15 fire player Attack
+Landscape 15 Miss  (3.100, 0.160, 21.000) damage 0 guard 0
+Landscape 37 fire player Attack
+Landscape 37 Cover Wall (-1.367, 0.641, 20.212) damage 0 guard 0
+Landscape 57 fire player Attack
+Landscape 57 Cover Wall (-1.367, 0.641, 20.212) damage 0 guard 0
+Landscape 85 fire player Attack
+Landscape 85 Cover Crate (1.225, 0.669, 20.001) damage 0 guard 0
+Landscape 105 fire player Attack
+Landscape 105 Cover Crate (1.225, 0.669, 20.001) damage 0 guard 0
+Landscape 125 fire player Attack
+Landscape 125 Cover Crate (1.225, 0.669, 20.001) damage 0 guard 0
+Landscape 148 fire player Attack
+Landscape 148 Miss  (0.460, 0.160, 21.000) damage 0 guard 0
+Landscape 171 fire player Attack
+Landscape 171 Blast Barrel (-2.692, 0.623, 19.950) damage 0 guard 0
+Landscape 235 fire enemy Defense
+Landscape 235 Critical  (0.000, 0.780, 0.000) damage 31 guard 6
+Landscape 267 fire enemy Defense
+Landscape 267 Blast Barrel (2.880, 0.632, 1.270) damage 0 guard 0
+Landscape 310 fire player Attack
+Landscape 310 Head  (3.870, 1.640, 21.000) damage 68 guard 0
+Landscape 330 fire player Attack
+Landscape 330 Cover Crate (4.281, 1.626, 19.488) damage 0 guard 0
+Landscape 350 fire player Attack
+Landscape 350 Cover Crate (4.333, 1.106, 19.488) damage 0 guard 0
+Landscape 370 fire player Attack
+Landscape 370 Cover Crate (4.085, 1.632, 20.129) damage 0 guard 0
+Landscape 390 fire player Flight
+Landscape 435 Head  (3.523, 1.640, 21.000) damage 37 guard 0
+Landscape frames 599 shots 15 impacts 15 finish 435 page Results
+Portrait 15 fire player Attack
+Portrait 15 Miss  (3.100, 0.160, 21.000) damage 0 guard 0
+Portrait 37 fire player Attack
+Portrait 37 Cover Wall (-1.367, 0.641, 20.212) damage 0 guard 0
+Portrait 57 fire player Attack
+Portrait 57 Cover Wall (-1.367, 0.641, 20.212) damage 0 guard 0
+Portrait 85 fire player Attack
+Portrait 85 Cover Crate (1.225, 0.669, 20.001) damage 0 guard 0
+Portrait 105 fire player Attack
+Portrait 105 Cover Crate (1.225, 0.669, 20.001) damage 0 guard 0
+Portrait 148 fire player Attack
+Portrait 148 Miss  (0.460, 0.160, 21.000) damage 0 guard 0
+Portrait 171 fire player Attack
+Portrait 171 Blast Barrel (-2.692, 0.623, 19.950) damage 0 guard 0
+Portrait 235 fire enemy Defense
+Portrait 235 Critical  (0.000, 0.780, 0.000) damage 31 guard 6
+Portrait 267 fire enemy Defense
+Portrait 267 Blast Barrel (2.880, 0.632, 1.270) damage 0 guard 0
+Portrait 310 fire player Flight
+Portrait 355 Head  (3.870, 1.640, 21.000) damage 105 guard 0
+Portrait frames 519 shots 10 impacts 10 finish 355 page Results
+Editor 768x432 Quality VFX only, uncapped, no recording. 103 frames, 14 shots. Mean 38.82 ms, p95 70.79 ms, max 188.27 ms. Peak particles 69, peak active roots including sprite accents 11. Peak debris meshes 48. Shot dispatch mean 1.769 ms, max 7.565 ms. Mean main 38.44 ms, render unavailable ms, draw calls 143.28.
+Editor 768x432 Eco VFX only, uncapped, no recording. 75 frames, 14 shots. Mean 57.82 ms, p95 106.41 ms, max 451.83 ms. Peak particles 30, peak active roots including sprite accents 8. Peak debris meshes 24. Shot dispatch mean 3.154 ms, max 12.086 ms. Mean main 57.21 ms, render unavailable ms, draw calls 123.41.
+DONE

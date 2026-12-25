@@ -17,34 +17,18 @@ namespace Cay
             public float age, life;
             public bool bounced;
         }
-        sealed class Cloud
-        {
-            public SpriteRenderer image;
-            public Vector3 origin;
-            public Color tint;
-            public float age, life, radius;
-        }
         readonly Piece[] pieces;
-        readonly Cloud[] clouds;
-        readonly Sprite dust, smoke;
         readonly Mesh chunk, board, split;
         readonly Material stone, oak, grain, charcoal, iron;
-        int pieceIndex, cloudIndex;
+        int pieceIndex;
         readonly Transform root;
         readonly System.Random rng = new(9501);
         float Range(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
 
-        public Breakage(Transform parent, CayBook book, bool high)
+        public Breakage(Transform parent, CayBook book)
         {
             root = parent;
-            pieces = new Piece[high ? 48 : 24];
-            clouds = new Cloud[high ? 10 : 5];
-            Sprite Make(string name)
-            {
-                var t = book.Pic(name);
-                return Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one * .5f, t.width, 0, SpriteMeshType.FullRect);
-            }
-            dust = Make("Burst3"); smoke = Make("Burst4");
+            pieces = new Piece[48];
             Material Paint(Color tint)
             {
                 var m = new Material(book.sand);
@@ -68,12 +52,6 @@ namespace Cay
                 var p = pieces[i] = new Piece { body = go.transform, filter = go.AddComponent<MeshFilter>(), renderer = go.AddComponent<MeshRenderer>() };
                 p.renderer.shadowCastingMode = ShadowCastingMode.Off;
                 p.renderer.receiveShadows = false;
-            }
-            for (int i = 0; i < clouds.Length; i++)
-            {
-                var go = new GameObject("Dust");
-                go.transform.SetParent(root, false); go.SetActive(false);
-                clouds[i] = new Cloud { image = go.AddComponent<SpriteRenderer>() };
             }
         }
 
@@ -122,84 +100,80 @@ namespace Cay
             mesh.triangles = order; mesh.RecalculateNormals(); return mesh;
         }
 
-        public void Mark(Barrier b, Transform host, Vector2 point)
+        public void Mark(Barrier b, Transform host, Vector3 point)
         {
+            if (Mathf.Abs(b.Normal(point).z) < .5f) return;
             float damage = 1 - (float)b.hp / b.max;
             float radius = .15f + .22f * damage;
             var mark = new GameObject("Impact scar");
             mark.transform.SetParent(root, false);
             float x = Mathf.Clamp(point.x, b.x - b.width * .5f + .025f, b.x + b.width * .5f - .025f);
             float y = Mathf.Clamp(point.y, b.bottom + .025f, b.Top - .025f);
-            mark.transform.position = new Vector3(x, y, host.position.z - (Island.Depth(b) * .5f + .003f + damage * .01f));
-            mark.transform.rotation = Quaternion.Euler(0, 0, Range(-8, 8));
+            mark.transform.position = new Vector3(x, y, point.z + b.Normal(point).z * (.003f + damage * .01f));
+            mark.transform.rotation = Quaternion.Euler(0, b.home ? 180 : 0, Range(-8, 8));
             mark.transform.localScale = new Vector3(Mathf.Min(radius, b.width * .5f - Mathf.Abs(x - b.x)), Mathf.Min(radius * 1.55f, Mathf.Min(y - b.bottom, b.Top - y) * 3), 1);
             mark.transform.SetParent(host, true);
             mark.AddComponent<MeshFilter>().sharedMesh = split;
             var r = mark.AddComponent<MeshRenderer>(); r.sharedMaterial = charcoal; r.shadowCastingMode = ShadowCastingMode.Off;
             // A sliver of exposed grain along the lower edge.
             var lip = Object.Instantiate(mark, host);
-            lip.transform.position += new Vector3(0, -.014f, .002f);
+            lip.transform.position += new Vector3(0, -.014f, -.002f * b.Normal(point).z);
             lip.GetComponent<MeshRenderer>().sharedMaterial = grain;
         }
-        public void Burst(Barrier b, Vector2 point, float z, bool secondary, float intensity = 1)
+        public void Burst(Barrier b, Vector3 point, bool secondary, float intensity, bool detailed)
         {
-            bool wood = b.kind == Prop.Crate, fire = b.kind == Prop.Barrel, broken = b.hp == 0;
-            Vector3 center = new(b.x, b.bottom + b.height * .5f, z);
-            Vector3 origin = new(point.x, point.y, z - (Island.Depth(b) * .5f + .012f));
+            bool wood = b.Wood, fire = b.kind == Prop.Barrel, broken = b.hp == 0;
+            Vector3 center = b.Volume.center;
+            Vector3 normal = b.Normal(point);
             int count = secondary ? 3 : broken ? (wood ? 16 : 11) : Mathf.RoundToInt(6 * intensity);
-            if (pieces.Length < 40) count = (count + 1) / 2;
+            if (!detailed) count = (count + 1) / 2;
             for (int i = 0; i < count; i++)
             {
-                var p = pieces[pieceIndex++ % pieces.Length];
+                var p = pieces[pieceIndex++ % (detailed ? pieces.Length : 24)];
                 bool plank = wood && broken && i < 6;
                 p.filter.sharedMesh = wood ? board : chunk;
-                p.renderer.sharedMaterial = wood ? (i % 3 == 0 ? grain : oak) : fire ? iron : stone;
+                p.renderer.sharedMaterial = wood ? (i % 3 == 0 ? grain : oak) : fire || b.kind == Prop.Steel ? iron : b.kind == Prop.Bags ? grain : stone;
                 float size = Range(.032f, broken ? .164f : .077f);
                 p.scale = plank ? new Vector3(Range(.31f, .63f) * b.width, .105f, .07f) :
                     wood ? new Vector3(Range(.084f, .256f), .021f, .029f) : new Vector3(size, size * .82f, size * .85f);
                 p.body.localScale = p.scale;
-                p.body.position = broken ? center + new Vector3(Range(-.36f, .36f) * b.width, Range(-.37f, .37f) * b.height, Range(-.085f, .085f)) : origin;
+                p.body.position = broken ? center + new Vector3(Range(-.36f, .36f) * b.width, Range(-.37f, .37f) * b.height, Range(-.085f, .085f)) : point;
                 if (plank)
                 {
                     // Release the original rows from the front of the box before they tumble.
-                    p.body.position = center + new Vector3((i % 2 == 0 ? -.23f : .23f) * b.width, (i / 2 - 1) * b.height * .34f, -Island.Depth(b) * .44f);
+                    p.body.position = center + new Vector3((i % 2 == 0 ? -.23f : .23f) * b.width, (i / 2 - 1) * b.height * .34f, normal.z * b.Depth * .44f);
                 }
                 p.body.rotation = Quaternion.Euler(0, Range(-23, 23), Range(-18, 18));
-                p.velocity = new Vector3(Range(-1.7f, 1.7f), plank ? Range(-.8f, .68f) : Range(.5f, 2.35f), Range(-1.9f, -.2f));
-                if (!wood && !fire)
-                {
-                    p.velocity *= broken ? .78f : .62f;
-                    if (b.home) p.velocity.z *= -1;
-                }
+                Vector3 direction = fire ? (p.body.position - center).normalized : normal;
+                p.velocity = direction * Range(.65f, fire ? 3.5f : 1.7f)
+                    + new Vector3(Range(-1.45f, 1.45f), plank ? Range(-.6f, .7f) : Range(.55f, 2.2f), Range(-.42f, .42f));
+                if (!wood && !fire) p.velocity *= broken ? .78f : .62f;
+                if (!broken) p.velocity *= intensity;
                 p.spin = new Vector3(Range(-270, 270), Range(-155, 155), Range(-340, 340));
                 p.bounced = false; p.age = 0; p.life = plank ? 1.18f : broken ? .85f : .46f;
                 p.body.gameObject.SetActive(true);
             }
-            var cloud = clouds[cloudIndex++ % clouds.Length];
-            cloud.image.sprite = fire ? smoke : dust;
-            cloud.tint = fire ? new Color(.42f, .38f, .35f, .66f) : wood ? new Color(1, .69f, .42f, .73f) : new Color(.86f, .79f, .69f, .63f);
-            cloud.origin = origin; cloud.age = 0; cloud.life = fire ? .86f : broken ? .4f : .24f;
-            cloud.radius = fire ? 1.52f : broken ? (wood ? 1.02f : .62f) : .32f;
-            if (!wood && !fire && secondary && !broken) cloud.radius *= .45f;
-            cloud.image.gameObject.SetActive(true);
-            Puff(cloud);
         }
-        static void Puff(Cloud c)
+        public void Sand(Vector3 point, float intensity, bool detailed, bool paved)
         {
-            float u = c.age / c.life;
-            var t = c.image.transform;
-            t.position = c.origin + Vector3.up * (u * c.radius * .46f);
-            t.localScale = Vector3.one * (c.radius * (.32f + Mathf.Sqrt(u) * .85f));
-            var color = c.tint; color.a *= 1 - u * u; c.image.color = color;
+            int count = detailed ? 12 : 6;
+            for (int i = 0; i < count; i++)
+            {
+                var p = pieces[pieceIndex++ % (detailed ? pieces.Length : 24)];
+                p.filter.sharedMesh = chunk;
+                p.renderer.sharedMaterial = paved ? stone : i % 3 == 0 ? oak : grain;
+                p.scale = new Vector3(.034f, .052f, .031f) * Range(.64f, 1.24f);
+                p.body.localScale = p.scale;
+                p.body.SetPositionAndRotation(point, Quaternion.Euler(0, Range(0, 360), Range(-40, 40)));
+                p.velocity = new Vector3(Range(-1.35f, 1.35f), Range(1.1f, 2.7f), Range(-.94f, .94f)) * intensity;
+                p.spin = new Vector3(80, 110, 260);
+                p.bounced = false; p.age = 0; p.life = Range(.23f, .39f);
+                p.body.gameObject.SetActive(true);
+            }
         }
         public void Tick(float dt)
         {
-            foreach (var c in clouds)
-            {
-                if (!c.image.gameObject.activeSelf) continue;
-                if ((c.age += dt) >= c.life) c.image.gameObject.SetActive(false);
-                else Puff(c);
-            }
+            if (dt <= 0) return;
             // Integrate short substeps even on slow devices. Keep the initial impulse visible.
             int steps = Mathf.Clamp(Mathf.CeilToInt(dt * 90), 1, 8);
             for (int i = 0; i < steps; i++) Advance(dt / steps);
@@ -230,7 +204,7 @@ namespace Cay
         }
         public void Dispose()
         {
-            foreach (Object o in new Object[] { dust, smoke, chunk, board, split, stone, oak, grain, charcoal, iron }) Object.Destroy(o);
+            foreach (Object o in new Object[] { chunk, board, split, stone, oak, grain, charcoal, iron }) Object.Destroy(o);
         }
     }
 }

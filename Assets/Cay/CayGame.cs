@@ -18,6 +18,7 @@ namespace Cay
         InkUI u;
         Island island;
         Feedback fx;
+        CombatVfx visuals;
         Transform bus;
         float age, zoom, kick, shake, still, steps, viewX;
         Vector2 aim;
@@ -32,12 +33,16 @@ namespace Cay
         Transform NewBus()
         {
             if (bus) Destroy(bus.gameObject);
-            bus = new GameObject("Sound and particles").transform; bus.SetParent(transform); return bus;
+            bus = new GameObject("Sound and particles").transform;
+            bus.SetParent(transform);
+            visuals = bus.gameObject.AddComponent<CombatVfx>();
+            visuals.Initialize(book, p, cam);
+            return bus;
         }
         void Awake()
         {
             Canvas.willRenderCanvases += UpdateThreatLine;
-            cam = Camera.main; p = Profile.Read(); mission = p.stage - 1;
+            cam = Camera.main; p = Profile.Read(); mission = Mathf.Max(0, p.selectedContract - 1);
             fx = new Feedback(book, p, NewBus()); u = new InkUI(book, cam);
             ApplyOrientation(); Quality(); Home();
         }
@@ -158,10 +163,12 @@ namespace Cay
         }
         void Go(Page next)
         {
+            if (next == Page.Campaign) campaignArena = CayBook.Arena(mission);
             CancelPress(); page = next; age = 0;
             Time.timeScale = page == Page.Pause || page == Page.Settings && fromSettings == Page.Pause ? 0 : 1;
             if (next == Page.Home)
             {
+                visuals.Clear();
                 island?.Dispose(); island = null; duel = null; scoped = false; fx.Music("menu");
             }
             Draw();
@@ -196,10 +203,11 @@ namespace Cay
         }
         public void StartBattle()
         {
-            island?.Dispose(); island = new Island(book); duel = new Duel(book, p, mission, Random.Range(1, 100000));
+            visuals.Clear();
+            island?.Dispose(); island = new Island(book, CayBook.Arena(mission)); duel = new Duel(book, p, mission, Random.Range(1, 100000));
             island.Battle(p, duel);
             duel.changed = PhaseChange; duel.impact = Impact; duel.pickup = Pickup; duel.fire = Fire;
-            duel.splashImpact = (block, point) => island.Damage(block, point, true);
+            duel.splashImpact = (block, point) => DamageCover(block, point, true, .75f);
             reloadDelay = 0; scoped = false; zoom = kick = shake = viewX = 0; hp = duel.player.health; enemyHp = duel.enemy.health;
             aim = new Vector2(0, 1.23f); Go(Page.Match); PhaseChange(Phase.Intro); PoseActors(.01f); CameraStep(.01f);
         }
@@ -216,7 +224,10 @@ namespace Cay
                 Draw();
                 return;
             }
-            fx.Music(phase == Phase.Defense || phase == Phase.Hide ? "danger" : "duel");
+            var music = book.arenaMusic;
+            int arena = CayBook.Arena(mission);
+            if (music != null && arena < music.Length && music[arena]) fx.Music(music[arena]);
+            else fx.Music(phase == Phase.Defense || phase == Phase.Hide ? "danger" : "duel");
             if (phase == Phase.Attack) aim = new Vector2(duel.enemy.x * .67f - .39f, 1.15f);
             if (phase == Phase.Finish)
             {
@@ -284,9 +295,9 @@ namespace Cay
             performer.Fire(impulse);
             performer.Align(0);
             bool launch = duel.phase == Phase.Flight;
-            var muzzle = launch ? CinematicMuzzle(performer.rifle, n) : performer.Muzzle;
-            if (launch) Launch(muzzle);
-            fx.Emit(0, launch ? muzzle + axis * .036f : muzzle, (launch ? .055f : .3f) * Mathf.Sqrt(impulse), launch);
+            if (launch) Launch(performer.Muzzle);
+            float power = local ? p.Power(book, n) : book.items[n].power;
+            visuals.Fire(performer, Mathf.Clamp(Mathf.Sqrt(power / book.items[0].power), .8f, 1.4f), launch);
             fx.Sfx(n == 2 ? "cannon" : "rifle", .79f, n == 1 ? 1.3f : 1); fx.Sfx("bolt", .39f);
             if (local && !launch)
             {
@@ -294,15 +305,19 @@ namespace Cay
                 if (duel.gun.reload > 0) reloadDelay = .17f;
             }
         }
-        void Impact(bool home, Vector2 pt, Hit hit, int dealt, Barrier block)
+        void DamageCover(Barrier block, Vector3 point, bool secondary, float intensity)
         {
-            Vector3 pos = new Vector3(pt.x, pt.y, home ? 0 : Duel.Distance);
-            if (block != null) { island.Damage(block, pt, false, duel.ImpactScale); pos.z = block.Z; }
+            visuals.Cover(block, point, intensity, secondary);
+            island.Damage(block, point, secondary, intensity, visuals.Detailed(point));
+        }
+        void Impact(bool home, Vector3 pos, Hit hit, int dealt, Barrier block)
+        {
+            if (block != null) DamageCover(block, pos, false, duel.ImpactScale);
             bool blast = hit == Hit.Blast;
-            if (blast) { fx.Emit(4, pos, .36f); fx.Sfx("boom", .92f); shake = .12f; fx.Buzz(); }
+            if (blast) { fx.Sfx("boom", .92f); shake = .12f; fx.Buzz(); }
             else if (block != null)
             {
-                bool wood = block.kind == Prop.Crate;
+                bool wood = block.Wood;
                 fx.Sfx(wood ? "wood" : "tap", .56f * duel.ImpactScale, wood ? 1.14f : .72f);
                 if (block.hp == 0)
                 {
@@ -311,7 +326,13 @@ namespace Cay
                     shake = .045f;
                 }
             }
-            else if (hit == Hit.Miss) { fx.Emit(3, new Vector3(pt.x, 0, pos.z + 1), .23f); fx.Sfx("tap", .3f); }
+            else if (hit == Hit.Miss && island.SandHit(duel.Origin(home), pos, out var sand))
+            {
+                if (CayBook.Arena(mission) == 3) visuals.Pavement(sand, duel.ImpactScale);
+                else visuals.Sand(sand, duel.ImpactScale);
+                island.SandBurst(sand, duel.ImpactScale, visuals.Detailed(sand));
+                fx.Sfx("tap", .3f);
+            }
             var victim = home ? duel.player : duel.enemy;
             bool guarded = victim.absorbed > 0;
             bool fatal = victim.health <= 0;
@@ -322,23 +343,27 @@ namespace Cay
                 if (!fatal) (home ? island.scout : island.rival).Pose("Hit Reaction", guarded ? .085f : .04f, blast ? .32f : guarded ? .11f : heavy ? .24f : .145f);
                 if (!blast)
                 {
-                    bool finalHit = fatal && !home;
-                    fx.Emit(1, finalHit ? pos - axis * .16f : pos, (fatal ? .4f : guarded ? .13f : heavy ? .29f : .21f) * duel.ImpactScale, finalHit);
+                    var actor = home ? island.scout : island.rival;
+                    var bone = actor.ImpactBone(victim, pos, hit);
+                    pos = duel.phase == Phase.Flight ? arrivalPoint : actor.Contact(victim, pos, hit);
+                    visuals.HitActor(pos, (duel.Origin(home) - pos).normalized, guarded,
+                        hit == Hit.Head || hit == Hit.Critical, fatal, duel.ImpactScale, bone);
                 }
                 if (!fatal) fx.Sfx(guarded ? "tap" : "ping", guarded ? .5f : .28f, guarded ? 1.6f : hit == Hit.Head ? 1.4f : 1);
                 if (home) { shake = blast ? .12f : heavy ? .095f : .05f; fx.Buzz(); }
             }
             string caption = dealt > 0 || guarded ? (fatal ? "K.O.  " : guarded ? (hit == Hit.Head ? "HELMET  " : "ARMOR  ") : hit == Hit.Head ? "HEADSHOT  " : hit == Hit.Graze ? "GRAZE  " : hit == Hit.Critical ? "CRITICAL  " : blast ? "BLAST  " : "HIT  ") + "-" + dealt :
              block != null ? (block.hp <= 0 ? "DESTROYED" : "COVER   " + block.hp) : home ? "DODGED" : "MISS";
-            Popup(caption, home ? Red : Gold, hit == Hit.Head || hit == Hit.Critical ? 3 : blast ? 1 : home && hit == Hit.Miss ? 5 : -1);
+            Popup(caption, home ? Red : Gold);
         }
         void Pickup(int amount, float x)
         {
-            p.Collect(amount); island.Collect(x); fx.Emit(5, new Vector3(x, .6f, -.42f), .35f); fx.Sfx("ping", .45f, 1.2f); Popup("+$" + amount, Mint, -1);
+            p.Collect(amount); visuals.Reward(island.Collect(x), .24f); fx.Sfx("ping", .45f, 1.2f); Popup("+$" + amount, Mint);
         }
         void OpenChest()
         {
             if (!p.Open(out coins, out drop)) return;
+            visuals.Clear();
             island?.Dispose(); island = new Island(book); duel = null;
             island.chest = island.Put("Reward chest", 0, 0, 0, 1.52f, 163); island.hinge = island.chest.Find("Hinge");
             for (int i = -1; i <= 1; i++)
@@ -353,7 +378,8 @@ namespace Cay
         void Reveal()
         {
             if (revealed) return; revealed = true; chestTime = Mathf.Max(chestTime, 1.4f);
-            fx.Music("prize", false); fx.Sfx("ping"); fx.Emit(5, new Vector3(0, 1, 0), .9f);
+            fx.Music("prize", false); fx.Sfx("ping");
+            visuals.Reward(island.chest.TransformPoint(Vector3.up * .44f), .55f);
             Draw();
         }
         void ChestStep(float dt)

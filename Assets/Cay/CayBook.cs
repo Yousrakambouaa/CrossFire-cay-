@@ -60,13 +60,22 @@ namespace Cay
   new("Reef armor","Body armor",180,1,protection:.16f),
   new("Supply drop","Reward chest",120,1)
  };
+        public static readonly string[] Arenas = { "Tropical Island", "Desert Outpost", "Abandoned Farm", "Urban City" };
+        public static int Arena(int index) => index < 6 ? 0 : 1 + (index - 6) / 2;
+        public AudioClip[] arenaMusic = new AudioClip[4];
         public Contract[] missions ={
   new("Palm Point",1,0,105,23,125,7,1.1f,1.85f,.31f),
   new("The Landing",1,1,124,26,145,7,1.55f,1.62f,.26f),
   new("Breakwater",2,2,172,30,180,7.5f,1.24f,1.65f,.23f),
   new("Smuggler’s Run",3,0,142,31,205,6.5f,2.15f,1.38f,.2f),
   new("Last Anchorage",2,1,212,35,240,7,1.55f,1.4f,.18f),
-  new("High Tide",3,2,180,35,300,6,2.5f,1.24f,.14f)
+  new("High Tide",3,2,180,35,300,6,2.5f,1.24f,.14f),
+  new("Dust Patrol",1,3,185,32,310,7,1.8f,1.45f,0.19f),
+  new("Fort Mirage",2,4,224,36,345,7,1.7f,1.42f,0.17f),
+  new("Haywire",1,5,199,35,365,7,2.1f,1.36f,0.17f),
+  new("Silo Siege",3,6,206,36,395,6.8f,2.4f,1.28f,0.15f),
+  new("Gridlock",2,7,235,37,420,7,1.9f,1.33f,0.16f),
+  new("Last Exit",3,8,222,38,475,6.6f,2.5f,1.24f,0.14f)
  };
         public string[] cast = { "Main player sniper", "Enemy sniper", "Heavy enemy", "Elite female sniper" };
         public string[] names = { "Scout", "Rook", "Brick", "Viper" };

@@ -5,7 +5,7 @@ namespace Cay
     {
         public readonly Transform root, rifle, head;
         public readonly Animator anim;
-        public Vector3 Muzzle => rifle.position + rifle.rotation * new Vector3(-.57f, .13f, 0);
+        public Vector3 Muzzle => grip.Muzzle;
         readonly Transform torso;
         readonly RifleGrip grip;
         readonly Footwork feet;
@@ -93,6 +93,25 @@ namespace Cay
             Pose(duck ? "Idle Crouching" : attacking ? "Rifle Aiming Idle" : "Rifle Idle");
         }
         public void Sight(Vector3? target) => grip.Sight(target);
+        public Transform ImpactBone(Fighter fighter, Vector3 point, Hit hit)
+        {
+            if (hit == Hit.Head || hit == Hit.Graze && point.y >= fighter.Head - .16f) return head;
+            return point.y < fighter.Head * .45f ? root : torso;
+        }
+        // The duel scores against a plane. A strafe or lean can move the visible
+        // anatomy away from it, most noticeably in the close-up at bullet arrival.
+        public Vector3 Contact(Fighter fighter, Vector3 point, Hit hit)
+        {
+            if (ImpactBone(fighter, point, hit) == head)
+            {
+                var center = head.position + Vector3.up * .065f;
+                return center + Vector3.ClampMagnitude(new Vector3(point.x - fighter.x, point.y - fighter.Head, 0), .085f);
+            }
+            if (point.y < fighter.Head * .45f) return point;
+            var hip = anim.GetBoneTransform(HumanBodyBones.Hips);
+            Vector3 axis = Vector3.Lerp(hip.position, torso.position, Mathf.InverseLerp(hip.position.y, torso.position.y, point.y));
+            return new Vector3(axis.x + Mathf.Clamp(point.x - fighter.x, -.155f, .155f), point.y, axis.z);
+        }
         public void Fire(float strength)
         {
             Pose("Firing Rifle", .025f, .17f);

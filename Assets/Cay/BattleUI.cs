@@ -6,7 +6,7 @@ namespace Cay
     public partial class CayGame
     {
         Text phaseText, ammo, hp1, hp2, hint, notice, guide, wallet;
-        RawImage hpFill, foeFill, timeFill, laser, word, flash;
+        RawImage hpFill, foeFill, timeFill, laser, flash;
         RectTransform scope, arrows;
         float hp, enemyHp, popupTime;
         Texture2D aperture, glow;
@@ -59,18 +59,15 @@ namespace Cay
             hint = u.Label("", X, H - (u.Wide ? 24 : 160), u.Wide ? 320 : 365, 32, u.Wide ? 15 : 18, White, true, true);
             ammo = u.Label("", u.Wide ? 90 : 105, H - (u.Wide ? 51 : 88), u.Wide ? 160 : 182, 58, u.Wide ? 18 : 21, Gold, true, true);
             notice = u.Label("", X, Y - 125, 310, 42, u.Wide ? 21 : 26, Gold, true, true);
-            word = u.Art("Word0", u.Wide ? W - 91 : X, u.Wide ? Y : Y + 112, 112, 82, false);
-            if (popupTime > 0) { notice.text = lastNotice; notice.color = lastColor; word.texture = lastIcon; }
+            if (popupTime > 0) { notice.text = lastNotice; notice.color = lastColor; }
             HudStep(0);
         }
         string lastNotice;
         Color lastColor;
-        Texture lastIcon;
-        void Popup(string text, Color tint, int icon)
+        void Popup(string text, Color tint)
         {
             if (!notice) return;
             popupTime = .53f; notice.text = lastNotice = text; notice.color = lastColor = tint;
-            word.texture = lastIcon = icon >= 0 ? book.Pic("Word" + icon) : null;
         }
         Vector2 Project(Vector3 pt)
         {
@@ -100,7 +97,14 @@ namespace Cay
             timeFill.rectTransform.sizeDelta = new Vector2(212 * duel.left / (off || danger ? duel.level.duration : hide ? 2.2f : 2.1f), 6);
             scope.gameObject.SetActive(scoped); arrows.gameObject.SetActive(danger || hide);
             guide.text = Mathf.Abs(duel.enemy.x - aim.x) > 1.27f ? duel.enemy.x < aim.x ? "<   TARGET" : "TARGET   >" : "";
-            flash.enabled = kick > .033f;
+            guide.enabled = !visuals.ShowingWord;
+            float recoil = kick / book.combat.recoil[p.rifle];
+            flash.enabled = recoil > .12f;
+            if (flash.enabled)
+            {
+                flash.color = new Color(1, .82f, .51f, recoil * .54f);
+                flash.rectTransform.localScale = Vector3.one * (1.24f - .4f * recoil);
+            }
             var mag = duel.gun;
             int rounds = !off ? -100 : mag.reload > 0 ? -Mathf.CeilToInt(mag.reload * 10) : mag.ammo;
             if (cachedAmmo != rounds)
@@ -109,7 +113,7 @@ namespace Cay
                 ammo.text = off ? (mag.reload > 0 ? "RELOAD " + mag.reload.ToString("0.0") : mag.ammo + " / " + mag.spec.mag + "\n" + mag.spec.title) : "";
             }
             hint.text = off ? scoped ? "DRAG TO AIM    /    TAP TO FIRE" : "TAP TO SCOPE" : hide ? "SLIDE TO COVER    /    GRAB CASH" : danger ? duel.Locked ? "MOVE NOW!" : "SLIDE TO DODGE" : duel.level.title.ToUpperInvariant();
-            popupTime -= dt; notice.enabled = popupTime > 0; word.enabled = popupTime > 0 && word.texture;
+            popupTime -= dt; notice.enabled = popupTime > 0;
             notice.rectTransform.anchoredPosition = new Vector2(X, u.Wide ? -69 - 20 * popupTime : -u.mid + 142 - 36 * popupTime);
             laser.enabled = danger;
         }
@@ -154,7 +158,6 @@ namespace Cay
             if (!revealed) { u.Button("SKIP", 200, H - 73, 200, 54, Reveal, 1); return; }
             if (!glow) glow = Radial(true);
             u.Box(200, u.mid + 25, 376, 264, White).texture = glow;
-            u.Art("Burst7", 200, u.mid - 36, 165, 143);
             u.Panel(H - 126, 207); u.Art("Gear" + drop, 75, H - 161, 78, 80);
             counter = u.Label("+$" + coins, 244, H - 181, 238, 43, 32, Mint, true);
             u.Label(book.items[drop].title + "   /   L1", 243, H - 139, 231, 28, 18, White, true);

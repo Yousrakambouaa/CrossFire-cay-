@@ -107,14 +107,14 @@ namespace Cay
             if (fit && tex) { float s = Mathf.Min(w / tex.width, h / tex.height); w = s * tex.width; h = s * tex.height; }
             var raw = Box(x, y, w, h, White, parent); raw.name = name; raw.texture = tex; return raw;
         }
-        public void Back(bool shop = false)
+        public void Back(bool shop = false, int arena = 0)
         {
             string id = shop ? "BackdropShop" : "BackdropCay";
-            var tex = b.Pic(id);
+            var tex = arena == 0 ? b.Pic(id) : Resources.Load<Texture2D>("Arenas/Home" + arena);
             float aspect = (float)tex.width / tex.height;
             float w = Mathf.Max(extent.x, extent.y * aspect), h = w / aspect;
             float x = shop || Wide ? screenCenter.x : Mathf.Max(screenCenter.x + (extent.x - w) * .5f, 274 - w * .222f);
-            Art(id, x, screenCenter.y + (h - extent.y) * (shop ? .28f : .5f), w, h, false);
+            Box(arena == 0 ? x : screenCenter.x, screenCenter.y + (h - extent.y) * (shop ? .28f : .5f), w, h, White).texture = tex;
             if (shop) Flood(new Color(.025f, .065f, .11f, .65f));
         }
         public void ShopScene(float y, float height)

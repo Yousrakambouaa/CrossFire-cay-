@@ -5,7 +5,7 @@ namespace Cay
 {
     public enum Phase { Intro, Attack, Hide, Defense, Finish, Flight }
     public enum Hit { Miss, Graze, Body, Critical, Head, Cover, Blast }
-    public enum Prop { Wall, Crate, Barrel }
+    public enum Prop { Wall, Crate, Barrel, Fence, Steel, Bags }
     public class Barrier
     {
         public Prop kind;
@@ -13,9 +13,19 @@ namespace Cay
         public float x, width, height, bottom, fallSpeed;
         // Leave room for bent knees behind the deeper stacks.
         public float Z => home ? (flank ? 1.19f : .88f) : Duel.Distance - (flank ? 1.19f : .66f);
-        public float Depth => kind == Prop.Wall ? width * .3824f : kind == Prop.Barrel ? .78f : flank ? width * .6778f : .6778f;
+        public bool Wood => kind == Prop.Crate || kind == Prop.Fence;
+        public float Depth => kind == Prop.Fence ? .22f : kind == Prop.Steel ? .42f : kind == Prop.Wall ? width * .3824f : kind == Prop.Barrel ? .78f : flank ? width * .6778f : .6778f;
         public Bounds Volume => new Bounds(new Vector3(x, bottom + height * .5f, Z), new Vector3(width, height, Depth));
         public float Top => bottom + height;
+        public Vector3 Normal(Vector3 contact)
+        {
+            var box = Volume;
+            var d = contact - box.center;
+            var e = box.extents;
+            float x = Mathf.Abs(d.x) / e.x, y = Mathf.Abs(d.y) / e.y, z = Mathf.Abs(d.z) / e.z;
+            if (x > y && x > z) return Vector3.right * Mathf.Sign(d.x);
+            return y > z ? Vector3.up * Mathf.Sign(d.y) : Vector3.forward * Mathf.Sign(d.z);
+        }
         public int hp, max;
         public bool Contains(Vector2 p) => hp > 0 && Mathf.Abs(x - p.x) <= width * .5f && p.y >= bottom && p.y < Top;
         public Barrier(Prop type, bool near, float pos, float w, float h, int life)
@@ -78,6 +88,7 @@ namespace Cay
         public const float FlightSeconds = 1.5f, CheerAt = 3.3f, VictorySeconds = CheerAt + 2.1f;
         public bool VictorySequence => phase == Phase.Flight || phase == Phase.Finish && Won;
         public Vector3 FlightTarget => pending.point;
+        public Hit FlightHit => pending.hit;
         (Hit hit, Barrier block, Vector3 point, int power) pending;
         public const float FinishSeconds = 2.25f;
         public const float DodgeSpeed = 5.2f;
@@ -121,10 +132,10 @@ namespace Cay
             return first;
         }
         public Action<Phase> changed;
-        public Action<bool, Vector2, Hit, int, Barrier> impact;
+        public Action<bool, Vector3, Hit, int, Barrier> impact;
         public Action<int, float> pickup;
         public Action<bool> fire;
-        public Action<Barrier, Vector2> splashImpact;
+        public Action<Barrier, Vector3> splashImpact;
         readonly System.Random random;
         readonly CayBook book;
         readonly int power;
@@ -145,12 +156,29 @@ namespace Cay
                 bool home = i == 0;
                 int sign = (home ? -1 : 1) * (level.layout == 1 ? -1 : 1);
                 void Add(Prop type, float x, float w, float h, int hp) => props.Add(new Barrier(type, home, x * sign, w, h, hp));
+                if (mission >= 6)
+                {
+                    int arena = CayBook.Arena(mission);
+                    bool alternate = mission % 2 != 0;
+                    if (alternate) sign *= -1;
+                    // Mirror the two lanes. Leave the central firing line open.
+                    float wall = arena == 1 ? 1.46f : arena == 2 ? 2.54f : 1.68f;
+                    Wall(home, -wall * sign, alternate ? .56f : .65f, alternate ? 7 : 5);
+                    Add(Prop.Barrel, arena == 2 ? -.94f : -3.14f, .78f, 1.15f, 1);
+                    Prop front = arena == 3 ? Prop.Steel : arena == 1 && !alternate ? Prop.Bags : Prop.Fence;
+                    Add(front, alternate ? 2.63f : 1.43f, 1.86f, alternate ? 1.24f : 1.1f,
+                        front == Prop.Steel ? data.concrete + 24 : data.wood);
+                    Add(Prop.Crate, alternate ? .97f : 3.12f, 1.22f, alternate ? .89f : 1.13f, data.wood);
+                }
+                else
+                {
                 Wall(home, -1.425f * sign, level.layout == 2 ? .56f : .67f, level.layout == 2 ? 7 : 5);
                 Add(Prop.Crate, 1.28f, 1.33f, 1.02f, data.wood);
                 Add(Prop.Barrel, -2.84f, .78f, 1.15f, 1);
                 if (level.layout == 1) Add(Prop.Crate, 2.75f, 1.38f, 1.4f, data.wood);
                 if (level.layout == 2) Wall(home, 2.75f * sign, .51f, 7);
                 if (level.layout == 2) Add(Prop.Crate, 0, 1.13f, .74f, data.wood);
+                }
                 // The scenery stacks occupy the same firing plane as the other cover.
                 foreach (int side in new[] { -1, 1 })
                 {
@@ -397,15 +425,13 @@ namespace Cay
                     Vector3 centerBlast = block.Volume.center;
                     foreach (var b in props) if (b.home == home && b.hp > 0)
                         {
-                            var center = new Vector2(b.x, b.bottom + b.height * .5f);
                             int splash = Splash(book.blastDamage, Vector3.Distance(b.Volume.center, centerBlast), book.blastRadius);
                             if (splash > 0)
                             {
                                 b.hp = Mathf.Max(0, b.hp - splash);
-                                var contactPoint = Vector2.Lerp(center, (Vector2)centerBlast, .26f);
-                                contactPoint.x = Mathf.Clamp(contactPoint.x, b.x - b.width * .42f, b.x + b.width * .42f);
-                                contactPoint.y = Mathf.Clamp(contactPoint.y, b.bottom + .02f, b.Top - .02f);
-                                splashImpact?.Invoke(b, contactPoint);
+                                var outward = new Ray(centerBlast, b.Volume.center - centerBlast);
+                                b.Volume.IntersectRay(outward, out float entry);
+                                splashImpact?.Invoke(b, outward.GetPoint(entry));
                             }
                         }
                 }

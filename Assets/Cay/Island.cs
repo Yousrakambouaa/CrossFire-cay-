@@ -10,12 +10,23 @@ namespace Cay
         readonly Dictionary<Barrier, Transform> blocks = new();
         readonly Dictionary<float, Transform> cash = new();
         readonly List<Transform> boats = new();
+        readonly List<Bounds> beaches = new();
         readonly List<(Transform t, Vector3 from, float start)> flying = new();
         public Performer scout, rival;
         public Transform chest, hinge;
-        public Island(CayBook book)
+        readonly ArenaSet set;
+        readonly bool paved;
+        public Island(CayBook book, int arena = 0)
         {
             b = book; root = new GameObject("Palm Point").transform;
+            if (arena > 0)
+            {
+                root.name = CayBook.Arenas[arena];
+                paved = arena == 3;
+                set = new ArenaSet(root, book, arena);
+                beaches.Add(new Bounds(new Vector3(0, 0, 10), new Vector3(12, .01f, 44)));
+                return;
+            }
             Surface("Lagoon", b.wave, new Vector3(0, -.44f, 10), 320, 320, false);
             Surface("Sand spit", b.sand, new Vector3(0, 0, -2.5f), 16, 19, true);
             Surface("Sand spit", b.sand, new Vector3(0, 0, 23.6f), 16, 18, true);
@@ -52,7 +63,9 @@ namespace Cay
 
         void Surface(string name, Material mat, Vector3 center, float width, float length, bool beach)
         {
-            int segments = 36; var v = new Vector3[(segments + 1) * 4]; var uv = new Vector2[v.Length]; var tris = new int[segments * 18];
+            int segments = 36;
+            if (beach) beaches.Add(new Bounds(center, new Vector3(width * .76f, .001f, length * (1 - 2f / segments))));
+            var v = new Vector3[(segments + 1) * 4]; var uv = new Vector2[v.Length]; var tris = new int[segments * 18];
             for (int i = 0; i <= segments; i++)
             {
                 float z = i / (float)segments;
@@ -70,6 +83,16 @@ namespace Cay
             var g = new GameObject(name); g.transform.SetParent(root); g.transform.position = center;
             g.AddComponent<MeshFilter>().sharedMesh = mesh; g.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
+        // Only the level part of either generated sand mesh can receive a ground burst.
+        public bool SandHit(Vector3 from, Vector3 through, out Vector3 contact)
+        {
+            contact = default;
+            if (through.y >= from.y) return false;
+            contact = Vector3.LerpUnclamped(from, through, from.y / (from.y - through.y));
+            foreach (var beach in beaches) if (beach.Contains(contact)) return true;
+            return false;
+        }
+        public void SandBurst(Vector3 at, float power, bool detailed) => breakage.Sand(at, power, detailed, paved);
         public Transform Put(string name, float x, float y, float z, float scale, float yaw = 0)
         {
             var t = Object.Instantiate(b.Model(name), root).transform;
@@ -79,12 +102,17 @@ namespace Cay
         {
             scout = new Performer(b, root, profile.actor, profile.rifle, profile.helmet, profile.vest);
             rival = new Performer(b, root, d.level.rival, d.level.rival - 1, false, false);
-            breakage = new Breakage(root, b, profile.high);
+            breakage = new Breakage(root, b);
             foreach (var p in d.props) Block(p);
             foreach (var x in d.pickups) cash[x] = Put("Cash bundle", x, .36f, -.35f, .52f);
         }
         void Block(Barrier p)
         {
+            if (p.kind is Prop.Fence or Prop.Bags or Prop.Steel)
+            {
+                blocks[p] = set.Cover(p);
+                return;
+            }
             var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => "Intact concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.Z, 1, p.home || p.kind != Prop.Crate ? 180 : 0);
             var mf = t.GetComponentInChildren<MeshFilter>();
             // Use the painted mesh's true dimensions, for both collision and drawing.
@@ -98,10 +126,10 @@ namespace Cay
         static readonly int Scar = Shader.PropertyToID("_Fracture");
         static readonly int FirstScar = Shader.PropertyToID("_FirstScar");
         readonly Dictionary<Barrier, float> kicks = new();
-        public void Damage(Barrier p, Vector2 point, bool secondary = false, float intensity = 1)
+        public void Damage(Barrier p, Vector3 point, bool secondary, float intensity, bool detailed)
         {
             if (!blocks.TryGetValue(p, out var t)) return;
-            breakage.Burst(p, point, t.position.z, secondary, intensity);
+            breakage.Burst(p, point, secondary, intensity, detailed);
             if (p.hp == 0)
             {
                 blocks.Remove(p);
@@ -130,11 +158,14 @@ namespace Cay
                 fracture.SetVector(Scar, mark);
                 renderer.SetPropertyBlock(fracture);
             }
-            else breakage.Mark(p, t, point);
+            else if (p.kind == Prop.Crate) breakage.Mark(p, t, point);
+            else set.Scar(t, p, point);
         }
-        public void Collect(float x)
+        public Vector3 Collect(float x)
         {
-            if (cash.Remove(x, out var t)) flying.Add((t, t.position, Time.time));
+            if (!cash.Remove(x, out var t)) return scout.root.position;
+            flying.Add((t, t.position, Time.time));
+            return t.position;
         }
         public void Tick()
         {
@@ -167,6 +198,7 @@ namespace Cay
         public void Dispose()
         {
             breakage?.Dispose();
+            set?.Dispose();
             foreach (var m in root.GetComponentsInChildren<MeshFilter>()) if (m.name == "Lagoon" || m.name == "Sand spit") Object.Destroy(m.sharedMesh);
             root.gameObject.SetActive(false); Object.Destroy(root.gameObject);
         }

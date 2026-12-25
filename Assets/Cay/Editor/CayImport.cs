@@ -6,6 +6,15 @@ class CayImport : AssetPostprocessor
 {
     void OnPreprocessModel()
     {
+        if (assetPath.StartsWith("Assets/Cay/Resources/Arenas/"))
+        {
+            var prop = (ModelImporter)assetImporter;
+            prop.importLights = prop.importCameras = prop.importAnimation = false;
+            prop.animationType = ModelImporterAnimationType.None;
+            prop.addCollider = false;
+            prop.isReadable = false;
+            return;
+        }
         if (!assetPath.StartsWith("Assets/Cay/Source/")) return;
         var m = (ModelImporter)assetImporter;
         m.materialImportMode = ModelImporterMaterialImportMode.None;
@@ -49,6 +58,16 @@ class CayImport : AssetPostprocessor
     {
         if (!assetPath.StartsWith("Assets/Cay/")) return;
         var t = (TextureImporter)assetImporter;
+        if (assetPath.StartsWith("Assets/Cay/Resources/Arenas/"))
+        {
+            bool home = assetPath.Contains("/Home");
+            t.maxTextureSize = home ? 2048 : assetPath.EndsWith(".jpg") && !assetPath.Contains("/Preview") ? 512 : 1024;
+            t.mipmapEnabled = !home;
+            t.wrapMode = home ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.textureCompression = TextureImporterCompression.Compressed;
+            if (assetPath.EndsWith("/texture.png")) { t.filterMode = FilterMode.Point; t.mipmapEnabled = false; }
+            return;
+        }
         bool ui = assetPath.Contains("/Art/");
         t.maxTextureSize = assetPath.Contains("/Cast/") || assetPath.Contains("/Backdrop") ? 2048 : ui || assetPath.Contains("Sand") || assetPath.Contains("Wave") ? 1024 : 512;
         t.alphaIsTransparency = ui;
