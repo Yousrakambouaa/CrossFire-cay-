@@ -22,7 +22,7 @@ namespace Cay
             if (arena > 0)
             {
                 root.name = CayBook.Arenas[arena];
-                paved = arena == 3;
+                paved = arena >= 3;
                 set = new ArenaSet(root, book, arena);
                 beaches.Add(new Bounds(new Vector3(0, 0, 10), new Vector3(12, .01f, 44)));
                 return;
@@ -108,7 +108,7 @@ namespace Cay
         }
         void Block(Barrier p)
         {
-            if (p.kind is Prop.Fence or Prop.Bags or Prop.Steel)
+            if (p.kind is Prop.Fence or Prop.Bags or Prop.Steel or Prop.Cargo or Prop.Locker)
             {
                 blocks[p] = set.Cover(p);
                 return;

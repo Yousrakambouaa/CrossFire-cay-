@@ -7,6 +7,9 @@ Shader "Cay/Printed color" {
  _Flow("Flow",Float)=0
  _Cull("Cull",Float)=2
  [HideInInspector] _Fracture("Local impact",Vector)=(0,0,0,0)
+ [HideInInspector] _DockFinish("Dock paint",Float)=0
+ [HideInInspector] _MiddleScar("Second impact",Vector)=(0,0,0,0)
+ [HideInInspector] _HitTime("Impact time",Float)=0
  [HideInInspector] _FirstScar("First impact",Vector)=(0,0,0,0)
  [HideInInspector] _Glazing("Vehicle window band",Vector)=(0,0,0,0)
  _Cutoff("Cutoff",Float)=0
@@ -26,7 +29,7 @@ Shader "Cay/Printed color" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
- float4 _Glazing, _BaseMap_ST, _Fracture, _FirstScar; half4 _BaseColor; float _Ink,_Flow,_Stone;
+ float4 _MiddleScar, _Glazing, _BaseMap_ST, _Fracture, _FirstScar; half4 _BaseColor; float _Ink,_Flow,_Stone,_HitTime,_DockFinish;
  CBUFFER_END
  struct V {float4 position:SV_POSITION;float2 uv:TEXCOORD0;half3 n:TEXCOORD1;float3 pos:TEXCOORD2;half fog:TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
  struct Attributes { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -59,12 +62,38 @@ Shader "Cay/Printed color" {
     split=max(split,fissure(float2(-q.x,q.y+q.x*.72+.009))*.77);
     return saturate(max(pit,split))*smoothstep(.015,.26,mark.z);
  }
+ // Recessed enamel with an exposed steel rim. The same XY projection
+ // is visible from the firing line and from behind the case.
+ half3 dent(half3 paint,float2 local,float4 mark,float wear){
+    float2 q=(local-mark.xy)/(.062+.092*wear);
+    float r=length(q*float2(.92,1.08))+.07*abs(frac(q.x*3+q.y)*2-1);
+    half edge=1-smoothstep(.045,.19,abs(r-.78));
+    half3 bowl=lerp(half3(.012,.018,.03),half3(.39,.5,.59),saturate(.39-q.y*.8+q.x*.48));
+    bowl*=smoothstep(.15,.38,r);
+    paint=lerp(paint,bowl,1-smoothstep(.6,.87,r));
+    return lerp(paint,half3(.74,.78,.8),edge*saturate(.5+q.y-q.x*.31));
+ }
  half4 frag(V i):SV_Target{
  UNITY_SETUP_INSTANCE_ID(i);
  half3 n=normalize(i.n);
  Light l=GetMainLight(TransformWorldToShadowCoord(i.pos));
  half d=dot(n,l.direction);half v=saturate(dot(n,GetWorldSpaceNormalizeViewDir(i.pos)));
- half3 albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb;
+ float2 paintUV=i.uv;
+ #if defined(CAY_SCENERY)
+ if(_DockFinish>0){
+    float3 q=i.pos-TransformObjectToWorld(float3(0,0,0));
+    paintUV=abs(n.y)>.7?q.xz:float2(abs(n.x)>.7?q.z:q.x,q.y);
+    paintUV*=_DockFinish==1?.74:.34;
+ }
+ #endif
+ half3 albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,paintUV).rgb;
+ #if defined(CAY_SCENERY)
+ if(_DockFinish>0){
+    half shade=dot(albedo,half3(.28,.57,.15));
+    albedo=clamp(.36+1.85*shade,.36,1.24);
+ }
+ #endif
+ albedo*=_BaseColor.rgb;
  #if defined(CAY_SCENERY)
  // Window band, rubber trim and reflected sky on the untextured vehicle meshes.
  if(_Glazing.w > 0){
@@ -81,10 +110,26 @@ Shader "Cay/Printed color" {
  albedo*=1+_Stone*1.04*smoothstep(.48,.94,n.z);
  UNITY_BRANCH if(_Fracture.w>.5){
     float2 local=i.pos.xy-TransformObjectToWorld(float3(0,0,0)).xy;
-    float damage=max(crack(local,_Fracture),crack(local,_FirstScar));
-    float lip=crack(local+float2(.0035,.004),_Fracture);
+    float4 latest=_Fracture;
+    latest.z*=lerp(.62,1,smoothstep(0,.14,_Time.y-_HitTime));
+    if(latest.w==2){
+       albedo*=1-.22*latest.z;
+       albedo=dent(albedo,local,_FirstScar,latest.z);
+       if(_MiddleScar.w>0) albedo=dent(albedo,local,_MiddleScar,latest.z);
+       albedo=dent(albedo,local,latest,latest.z);
+    }else{
+    if(latest.w==3){
+       albedo*=1-.23*latest.z;
+       local.y*=2.5;
+       latest.y*=2.5;
+    }
+    float4 first=_FirstScar;
+    if(latest.w==3) first.y*=2.5;
+    float damage=max(crack(local,latest),crack(local,first));
+    float lip=crack(local+float2(.0035,.004),latest);
     albedo=lerp(albedo,half3(.78,.63,.46),lip*.52);
     albedo=lerp(albedo,half3(.019,.012,.009),damage*.97);
+    }
  }
  half3 tone=lerp(half3(.62,.69,.8),half3(1.12,1.06,.99),(.7*smoothstep(-.13,.02,d)+.3*saturate(d))*l.shadowAttenuation);
  // Keep painted masonry legible on the unlit side of the course.

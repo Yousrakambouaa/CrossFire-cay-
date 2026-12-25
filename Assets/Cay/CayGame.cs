@@ -328,7 +328,7 @@ namespace Cay
             }
             else if (hit == Hit.Miss && island.SandHit(duel.Origin(home), pos, out var sand))
             {
-                if (CayBook.Arena(mission) == 3) visuals.Pavement(sand, duel.ImpactScale);
+                if (CayBook.Arena(mission) >= 3) visuals.Pavement(sand, duel.ImpactScale);
                 else visuals.Sand(sand, duel.ImpactScale);
                 island.SandBurst(sand, duel.ImpactScale, visuals.Detailed(sand));
                 fx.Sfx("tap", .3f);

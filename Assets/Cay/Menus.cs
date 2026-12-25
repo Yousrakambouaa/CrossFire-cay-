@@ -39,10 +39,10 @@ namespace Cay
         void ArenaTabs(float y, float width)
         {
             int first = campaignArena == 0 ? 0 : 4 + campaignArena * 2;
-            string state = first >= p.stage ? "LOCKED  /  CLEAR " + first : p.cleared + " OF 12 CLEARED";
-            u.Button("<", X - width, y, 49, 38, () => { campaignArena = (campaignArena + 3) % 4; Draw(); }, 1, 22);
+            string state = first >= p.stage ? "LOCKED  /  CLEAR " + first : p.cleared + " OF " + book.missions.Length + " CLEARED";
+            u.Button("<", X - width, y, 49, 38, () => { campaignArena = (campaignArena + CayBook.Arenas.Length - 1) % CayBook.Arenas.Length; Draw(); }, 1, 22);
             u.Label($"ARENA 0{campaignArena + 1}   /   {state}", X, y, width * 2 - 54, 30, 14, Mint, true, true);
-            u.Button(">", X + width, y, 49, 38, () => { campaignArena = (campaignArena + 1) % 4; Draw(); }, 1, 22);
+            u.Button(">", X + width, y, 49, 38, () => { campaignArena = (campaignArena + 1) % CayBook.Arenas.Length; Draw(); }, 1, 22);
             if (campaignArena == 0) return;
             float height = u.Wide ? H - 214 : Mathf.Max(72, H - 398);
             float w = Mathf.Min(W - 48, height * 2.1f);

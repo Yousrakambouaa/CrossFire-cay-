@@ -1,0 +1,12 @@
+Unity Play Mode / Intel(R) HD Graphics 5500
+L12 save migration, locks, selection and replay PASS
+L12 harbour camera and lanes PASS, Editor frame 496 batches 279125 triangles
+L12 Dock Strike Locker destroyed, barrel, defense, cinematic victory PASS
+L13 harbour camera and lanes PASS, Editor frame 439 batches 251439 triangles
+L13 Heavy Lift Cargo destroyed, barrel, defense, defeat PASS
+P12 save migration, locks, selection and replay PASS
+P12 harbour camera and lanes PASS, Editor frame 334 batches 253477 triangles
+P12 Dock Strike Locker destroyed, barrel, defense, cinematic victory PASS
+P13 harbour camera and lanes PASS, Editor frame 314 batches 236993 triangles
+P13 Heavy Lift Cargo destroyed, barrel, defense, defeat PASS
+DONE

@@ -27,10 +27,11 @@ namespace Cay
             haze = arena == 1 ? Tint("FFD39B") : arena == 2 ? Tint("EADAB1") : Tint("9FB6C9");
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = 23;
-            RenderSettings.fogEndDistance = arena == 3 ? 72 : 59;
+            RenderSettings.fogEndDistance = arena >= 3 ? 72 : 59;
             RenderSettings.fogColor = haze;
             if (arena == 1) Outpost();
             else if (arena == 2) Farm();
+            else if (arena == 4) Harbour();
             else City();
         }
 
@@ -89,12 +90,28 @@ namespace Cay
                     else
                     {
                         Color c = m ? m.color : Color.white;
+                        if (id == "Freight")
+                            c = Tint(m.name == "Grey" ? "263B4C" : floor > 2 ? "238690" : z > 31 ? "E79B2E" : "B74026");
+                        if (id == "Locker") c = Tint(m.name switch
+                        {
+                            "Main" => "456789", "Accent" => "FFAD23", "DarkAccent" => "AE4D1D",
+                            "DarkGrey" => "263B51", _ => "131D29"
+                        });
+                        if (id == "Cargo") c = Tint(m.name == "Wood" ? "93451E" : "EDAC54");
                         if (id.StartsWith("house")) c *= Tint("FFC387");
                         if (m && m.name == "LightBlue") c = Tint("557486");
                         if (m && m.name == "BrickRed") c = Tint("B2543B");
                         if (id.StartsWith("rock")) c *= Tint("FFC094");
                         if (m && m.name.Contains("Red")) c.r = Mathf.Min(1, c.r * 1.32f);
-                        mats[i] = Paint(ColorUtility.ToHtmlStringRGB(c), c);
+                        if (id=="Cargo" || (id=="Freight" && m.name=="Red"))
+                        {
+                            var colorKey=id+ColorUtility.ToHtmlStringRGB(c);
+                            var mat=Paint(colorKey,c,Resources.Load<Texture2D>("Arenas/"+(id=="Cargo"?"Planks":"Cladding")), .72f);
+                            // Box projection preserves the authored frame colors without relying on missing UVs.
+                            mat.SetFloat("_DockFinish",id=="Cargo"?1:2);
+                            mats[i]=mat;
+                        }
+                        else mats[i] = Paint(ColorUtility.ToHtmlStringRGB(c), c);
                     }
                 }
                 r.sharedMaterials = mats;
@@ -109,8 +126,22 @@ namespace Cay
         }
 
         // Thin slabs use the same ink shader as the island. Only duel barriers take part in shot queries.
-        void Slab(string surface, float x, float y, float z, float w, float h, float d, float tile = 0)
+        readonly List<Mesh> dockMeshes = new();
+        Dictionary<(string paint,int zone), List<CombineInstance>> sections;
+        Transform Slab(string surface, float x, float y, float z, float w, float h, float d, float tile = 0, float roll = 0)
         {
+            if (sections != null && tile == 0)
+            {
+                // Partition the stationary details so the reverse camera can cull the far pier.
+                int zone = z < -7 ? 0 : z > 31 ? 1 : x < -6 ? 2 : x > 6 ? 3 : 4;
+                if (!sections.TryGetValue((surface,zone),out var parts))
+                    sections.Add((surface,zone),parts=new List<CombineInstance>());
+                parts.Add(new CombineInstance {
+                    mesh=Resources.GetBuiltinResource<Mesh>("Cube.fbx"),
+                    transform=Matrix4x4.TRS(new Vector3(x,y-h*.5f,z),Quaternion.Euler(0,0,roll),new Vector3(w,h,d))
+                });
+                return null;
+            }
             var obj = new GameObject(surface, typeof(MeshFilter), typeof(MeshRenderer));
             obj.transform.SetParent(root, false);
             obj.transform.position = new Vector3(x, y - h * .5f, z);
@@ -121,10 +152,130 @@ namespace Cay
             else
             {
                 var mat = Paint(surface + w + "/" + d, Color.white, Resources.Load<Texture2D>("Arenas/" + surface), 0);
-                mat.mainTextureScale = surface == "Brick" ? new Vector2(d/tile,h/tile) : new Vector2(w/tile,d/tile);
+                mat.mainTextureScale = surface == "Cladding" ? new Vector2(w/tile,h/tile) : surface == "Brick" ? new Vector2(d/tile,h/tile) : new Vector2(w/tile,d/tile);
                 r.sharedMaterial = mat;
             }
-            if (h < .1f) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (h < .1f || h < .4f && w < 1 || z > 31 || z < -7) r.shadowCastingMode = ShadowCastingMode.Off;
+            return obj.transform;
+        }
+
+        void Harbour()
+        {
+            sections = new();
+            const string steel = "283B50", yellow = "F6AB28", rust = "C54A29";
+            Slab("Basin",0,-1.12f,9,160,.25f,170,9).GetComponent<MeshRenderer>().sharedMaterial.SetFloat("_Flow",1);
+            Slab("Quay",0,0,10,14,1.55f,44,5);
+            Slab("Quay",0,0,37,56,1.55f,12,5);
+            Slab("Quay",0,0,-17,53,1.55f,12,5);
+            Slab("Quay",-13,0,9,12,1.55f,47,5);
+            for (int side=-1;side<=1;side+=2)
+            {
+                Slab(yellow,side*5.63f,.01f,10,.14f,.025f,41);
+                Slab(steel,side*5.94f,.008f,10,.08f,.02f,41);
+                for(int j=0;j<7;j++)
+                {
+                    float z=-7+j*5.8f;
+                    Slab("FFF0BD",side*4.85f,.009f,z,1.52f,.02f,.09f);
+                    Slab(steel,side*6.63f,.18f,z,.68f,.2f,.78f);
+                    Slab(yellow,side*6.63f,.63f,z,.27f,.47f,.31f);
+                    Slab(steel,side*6.63f,.73f,z,.54f,.1f,.49f);
+                }
+                Warehouse(side*12,39);
+                Warehouse(side*9,-17);
+            }
+            // Open water on the starboard side. Keep cargo clear of the orbit cameras.
+            Place("Freight",-8.6f,8,2.65f,90);
+            Place("Freight",-8.6f,8,2.65f,90,2.65f);
+            Place("Ducts",-7.9f,16,1.38f);
+            Place("Reservoir",-11,22,6.9f);
+            Place("Freight",-4.94f,27,2.46f,5);
+            Place("Freight",-5.04f,27,2.46f,5,2.46f);
+            Place("Freight",9.8f,33,2.5f,180);
+            Place("Freight",2,-9,2.52f,177);
+            Place("Reservoir",-5,-10,6);
+            Place("Freight",18,-15,2.5f,180);
+            Place("Freight",18,-15,2.5f,180,2.5f);
+            Place("Freight",23.2f,-15,2.5f);
+            Place("Reservoir",21,-19,7.2f);
+            Place("Ducts",4.5f,26,1.06f,90);
+            for(int i=0;i<3;i++) Place("Skid",-3.42f,24.5f,.18f,6*i,.18f*i);
+            Place("Skid",4.4f,-6,.2f,23);
+            Place("Cargo",4.5f,-6,1.18f,23,.2f);
+            Crane(5.6f,33,1);
+            Crane(-14,13,-1);
+            Crane(-3,-14,1);
+            // Loaded freighter beyond the pier, behind the suspended load.
+            Slab(steel,18,1.34f,19,7,2.68f,29);
+            Slab(rust,18,-.32f,19,7.04f,.77f,29.04f);
+            Slab("E2D5BB",18,5.7f,28,5,4.36f,4);
+            Slab(steel,18,5.51f,28,5.6f,.82f,4.2f);
+            for(int j=0;j<3;j++)
+            {
+                Place("Freight",16.3f,10+j*5.2f,2.4f,90,1.34f);
+                if(j!=1) Place("Freight",16.3f,10+j*5.2f,2.4f,90,3.74f);
+            }
+            for(int j=-4;j<=4;j++)
+            {
+                float h=6+(j*j*7)%10;
+                Slab("526678",j*6,h,53,5.9f,h,6);
+                if(j%2==0) Slab("864735",j*6,h+4,53,1.1f,5,1.1f);
+            }
+            foreach(var group in sections)
+            {
+                var mesh = new Mesh { name = "Dock fittings" };
+                mesh.CombineMeshes(group.Value.ToArray());
+                mesh.UploadMeshData(true);
+                dockMeshes.Add(mesh);
+                var section = new GameObject(mesh.name,typeof(MeshFilter),typeof(MeshRenderer));
+                section.transform.SetParent(root,false);
+                section.GetComponent<MeshFilter>().sharedMesh=mesh;
+                var renderer=section.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial=Paint(group.Key.paint,Tint(group.Key.paint));
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+            }
+            sections=null;
+        }
+
+        void Warehouse(float x,float z)
+        {
+            float face=z+(z>0?-3.05f:3.05f);
+            Slab("Cladding",x,6.3f,z,12,6.3f,6,4);
+            Slab("25384A",x,6.62f,z,12.6f,.34f,6.5f);
+            Slab("1D2A38",x,4.34f,face,5,4.34f,.18f);
+            Slab("EB8A27",x,4.56f,face,5.55f,.27f,.51f);
+            Slab("93C5CE",x,5.99f,face,11,.94f,.16f);
+            for(int j=-5;j<=5;j+=2) Slab("273C50",x+j,6.1f,face,.13f,1.16f,.24f);
+        }
+
+        void Crane(float x,float z,int side)
+        {
+            const string beam="F49B22", iron="283849";
+            void Bar(string paint,float dx,float y,float w,float h,float depth,float angle=0,float dz=0)
+            {
+                Slab(paint,x+dx*side,y+h*.5f,z+dz,w,h,depth,roll:side*angle);
+            }
+            for(int k=-1;k<=1;k+=2)
+            {
+                Bar(iron,2.25f*k,.42f,1.42f,.84f,3.2f);
+                Bar(beam,1.78f*k,3.8f,.52f,6.72f,2.23f,9*k);
+                Bar(beam,.85f*k,9.8f,.23f,4.8f,.38f,20*k);
+                Bar(iron,4.6f*k,9.74f,.095f,10.3f,.12f,64*k);
+            }
+            Bar(iron,0,7.18f,5.3f,.58f,3);
+            Bar(beam,0,7.89f,19,.78f,1.22f);
+            Bar(beam,0,12.06f,1.1f,.42f,.78f);
+            Bar("BC4928",2.8f,6.47f,1.55f,1.83f,1.62f,0,-.86f);
+            Bar("223E51",2.8f,6.75f,1.37f,.81f,1.68f,0,-.87f);
+            Bar(iron,-7,7.4f,2.6f,.55f,1.74f);
+            Bar(iron,0,8.37f,19,.17f,1.32f);
+            for(int i=-3;i<=3;i++)
+                Bar(iron,i*2.75f,7.89f,.21f,.8f,1.26f,-23);
+            Bar(beam,8.1f,7.05f,2.4f,.96f,1.64f);
+            Bar(iron,8.1f,6.52f,2.5f,.15f,1.7f);
+            Bar(beam,0,4.59f,3.25f,.26f,1.45f);
+            for(int k=-1;k<=1;k+=2) Bar(iron,-7+k*1.04f,6.2f,.085f,2.25f,.085f);
+            Bar(beam,-7,5.1f,3.65f,.32f,1.56f);
+            Place("Freight",x-side*7,z,1.78f,0,3.17f);
         }
 
         void Outpost()
@@ -275,9 +426,12 @@ namespace Cay
                 var properties = new MaterialPropertyBlock();
                 r.GetPropertyBlock(properties);
                 var local = point - r.transform.position;
-                var mark = new Vector4(local.x, local.y, 1f-(float)p.hp/p.max, 1);
+                var mark = new Vector4(local.x, local.y, 1f-(float)p.hp/p.max, p.Metal ? 2 : p.kind == Prop.Cargo ? 3 : 1);
                 if (properties.GetVector("_FirstScar").w == 0) properties.SetVector("_FirstScar",mark);
+                else if (properties.GetVector("_MiddleScar").w == 0)
+                    properties.SetVector("_MiddleScar", mark);
                 properties.SetVector("_Fracture", mark);
+                properties.SetFloat("_HitTime", Time.time);
                 r.SetPropertyBlock(properties);
             }
         }
@@ -287,6 +441,7 @@ namespace Cay
             RenderSettings.fog = originalEnabled; RenderSettings.fogMode = originalMode;
             RenderSettings.fogColor = originalFog; RenderSettings.fogStartDistance = originalStart;
             RenderSettings.fogEndDistance = originalEnd;
+            foreach (var mesh in dockMeshes) Object.Destroy(mesh);
             foreach (var paint in paints.Values) Object.Destroy(paint);
         }
     }

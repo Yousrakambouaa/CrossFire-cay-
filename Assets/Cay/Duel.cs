@@ -5,7 +5,7 @@ namespace Cay
 {
     public enum Phase { Intro, Attack, Hide, Defense, Finish, Flight }
     public enum Hit { Miss, Graze, Body, Critical, Head, Cover, Blast }
-    public enum Prop { Wall, Crate, Barrel, Fence, Steel, Bags }
+    public enum Prop { Wall, Crate, Barrel, Fence, Steel, Bags, Cargo, Locker }
     public class Barrier
     {
         public Prop kind;
@@ -13,8 +13,9 @@ namespace Cay
         public float x, width, height, bottom, fallSpeed;
         // Leave room for bent knees behind the deeper stacks.
         public float Z => home ? (flank ? 1.19f : .88f) : Duel.Distance - (flank ? 1.19f : .66f);
-        public bool Wood => kind == Prop.Crate || kind == Prop.Fence;
-        public float Depth => kind == Prop.Fence ? .22f : kind == Prop.Steel ? .42f : kind == Prop.Wall ? width * .3824f : kind == Prop.Barrel ? .78f : flank ? width * .6778f : .6778f;
+        public bool Wood => kind is Prop.Crate or Prop.Fence or Prop.Cargo;
+        public bool Metal => kind is Prop.Steel or Prop.Locker;
+        public float Depth => kind == Prop.Cargo ? .81f : kind == Prop.Locker ? .73f : kind == Prop.Fence ? .22f : kind == Prop.Steel ? .42f : kind == Prop.Wall ? width * .3824f : kind == Prop.Barrel ? .78f : flank ? width * .6778f : .6778f;
         public Bounds Volume => new Bounds(new Vector3(x, bottom + height * .5f, Z), new Vector3(width, height, Depth));
         public float Top => bottom + height;
         public Vector3 Normal(Vector3 contact)
@@ -156,6 +157,30 @@ namespace Cay
                 bool home = i == 0;
                 int sign = (home ? -1 : 1) * (level.layout == 1 ? -1 : 1);
                 void Add(Prop type, float x, float w, float h, int hp) => props.Add(new Barrier(type, home, x * sign, w, h, hp));
+                if (CayBook.Arena(mission) == 4)
+                {
+                    // Low central case leaves a standing shot over the lid. The second
+                    // berth trades this refuge for an exposed crossing and a stepped stack.
+                    if (mission % 2 == 0)
+                    {
+                        Add(Prop.Locker, 0, 1.46f, .76f, data.concrete * 2);
+                        Add(Prop.Cargo, -1.68f, 1.13f, 1.12f, data.wood + 22);
+                        Add(Prop.Barrel, -2.87f, .78f, 1.15f, 1);
+                        Wall(home, 2.19f * sign, .71f, 5);
+                        Add(Prop.Locker, -4.22f, 1.56f, .94f, data.concrete * 2);
+                        Add(Prop.Cargo, 4.24f, 1.27f, 1.26f, data.wood + 22);
+                    }
+                    else
+                    {
+                        Add(Prop.Cargo, 1.24f, 1.24f, 1.18f, data.wood + 22);
+                        Add(Prop.Barrel, 2.5f, .78f, 1.15f, 1);
+                        Add(Prop.Locker, -1.52f, 1.88f, .91f, data.concrete * 2);
+                        props.Add(new Barrier(Prop.Cargo, home, -1.91f * sign, .72f, .65f, data.wood) { bottom = .91f });
+                        Wall(home, -3.83f * sign, .74f, 4);
+                        Add(Prop.Steel, 4, 1.8f, 1.29f, data.concrete + 24);
+                    }
+                    continue;
+                }
                 if (mission >= 6)
                 {
                     int arena = CayBook.Arena(mission);
@@ -209,7 +234,7 @@ namespace Cay
                 if (b.hp <= 0 || b.bottom <= 0) continue;
                 float floor = 0;
                 foreach (var s in props)
-                    if (s.home == b.home && s.kind == b.kind && s.hp > 0 && s.bottom < b.bottom - .001f
+                    if (s.home == b.home && (s.kind == b.kind || (s.kind == Prop.Locker && b.kind == Prop.Cargo)) && s.hp > 0 && s.bottom < b.bottom - .001f
                         && Mathf.Abs(s.x - b.x) < (s.width + b.width) * .49f)
                         floor = Mathf.Max(floor, s.Top);
                 if (b.bottom <= floor + .0001f) { b.fallSpeed = 0; continue; }

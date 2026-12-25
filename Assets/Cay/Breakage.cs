@@ -132,9 +132,10 @@ namespace Cay
                 var p = pieces[pieceIndex++ % (detailed ? pieces.Length : 24)];
                 bool plank = wood && broken && i < 6;
                 p.filter.sharedMesh = wood ? board : chunk;
-                p.renderer.sharedMaterial = wood ? (i % 3 == 0 ? grain : oak) : fire || b.kind == Prop.Steel ? iron : b.kind == Prop.Bags ? grain : stone;
+                p.renderer.sharedMaterial = wood ? (i % 3 == 0 ? grain : oak) : fire || b.Metal ? iron : b.kind == Prop.Bags ? grain : stone;
                 float size = Range(.032f, broken ? .164f : .077f);
-                p.scale = plank ? new Vector3(Range(.31f, .63f) * b.width, .105f, .07f) :
+                p.scale = b.Metal ? new Vector3(size * 1.6f, size, .018f) :
+                    plank ? new Vector3(Range(.31f, .63f) * b.width, .105f, .07f) :
                     wood ? new Vector3(Range(.084f, .256f), .021f, .029f) : new Vector3(size, size * .82f, size * .85f);
                 p.body.localScale = p.scale;
                 p.body.position = broken ? center + new Vector3(Range(-.36f, .36f) * b.width, Range(-.37f, .37f) * b.height, Range(-.085f, .085f)) : point;

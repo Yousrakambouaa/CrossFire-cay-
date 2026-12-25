@@ -29,9 +29,14 @@ namespace Cay
                 var p = JsonUtility.FromJson<Profile>(PlayerPrefs.GetString(key, ""));
                 if (p != null && p.bags?.Length == 5 && p.bags.All(s => s?.count?.Length == 6)
                     && p.bags[0].Rank > 0 && p.actor >= 0 && p.actor < 4 && p.rifle >= 0 && p.rifle < 3
-                    && p.bags[p.rifle].Rank > 0 && p.stage >= 1 && p.stage <= 12)
+                    && p.bags[p.rifle].Rank > 0 && p.stage >= 1 && p.stage <= 14)
                 {
                     // Old profiles capped stage at six even after clearing High Tide.
+                    if (p.stage == 12 && p.cleared == 12)
+                    {
+                        p.stage = 13;
+                        if (p.selectedContract == 12) p.selectedContract = 13;
+                    }
                     if (p.stage == 6 && p.cleared == 6) p.stage = 7;
                     if (p.selectedContract < 1 || p.selectedContract > p.stage) p.selectedContract = p.stage;
                     return p;

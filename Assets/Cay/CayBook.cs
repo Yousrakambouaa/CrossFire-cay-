@@ -60,9 +60,9 @@ namespace Cay
   new("Reef armor","Body armor",180,1,protection:.16f),
   new("Supply drop","Reward chest",120,1)
  };
-        public static readonly string[] Arenas = { "Tropical Island", "Desert Outpost", "Abandoned Farm", "Urban City" };
+        public static readonly string[] Arenas = { "Tropical Island", "Desert Outpost", "Abandoned Farm", "Urban City", "Industrial Harbour" };
         public static int Arena(int index) => index < 6 ? 0 : 1 + (index - 6) / 2;
-        public AudioClip[] arenaMusic = new AudioClip[4];
+        public AudioClip[] arenaMusic = new AudioClip[Arenas.Length];
         public Contract[] missions ={
   new("Palm Point",1,0,105,23,125,7,1.1f,1.85f,.31f),
   new("The Landing",1,1,124,26,145,7,1.55f,1.62f,.26f),
@@ -75,7 +75,9 @@ namespace Cay
   new("Haywire",1,5,199,35,365,7,2.1f,1.36f,0.17f),
   new("Silo Siege",3,6,206,36,395,6.8f,2.4f,1.28f,0.15f),
   new("Gridlock",2,7,235,37,420,7,1.9f,1.33f,0.16f),
-  new("Last Exit",3,8,222,38,475,6.6f,2.5f,1.24f,0.14f)
+  new("Last Exit",3,8,222,38,475,6.6f,2.5f,1.24f,0.14f),
+  new("Dock Strike",2,9,250,39,520,7,2.12f,1.26f,.15f),
+  new("Heavy Lift",3,10,238,40,565,6.7f,2.55f,1.21f,.14f)
  };
         public string[] cast = { "Main player sniper", "Enemy sniper", "Heavy enemy", "Elite female sniper" };
         public string[] names = { "Scout", "Rook", "Brick", "Viper" };

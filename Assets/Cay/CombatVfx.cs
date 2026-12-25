@@ -212,7 +212,7 @@ namespace Cay
                 return;
             }
             bool broken = block.hp == 0;
-            if (block.kind == Prop.Steel)
+            if (block.Metal)
             {
                 Play(Kind.Metal, point, Quaternion.LookRotation(normal), .43f * power, .24f, 1);
                 if (broken && !secondary) Word(crack, point, .84f);

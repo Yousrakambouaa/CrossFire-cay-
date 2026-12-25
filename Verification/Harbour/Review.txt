@@ -1,0 +1,36 @@
+Unity Play Mode / Intel(R) HD Graphics 5500
+L12 save migration, locks, selection and replay PASS
+L12 harbour camera and lanes PASS
+L12 Dock Strike Locker destroyed, barrel, defense, cinematic victory PASS
+L13 harbour camera and lanes PASS
+L13 Heavy Lift Cargo destroyed, barrel, defense, defeat PASS
+L0 Palm Point Crate destroyed, barrel, defense, cinematic victory PASS
+L1 The Landing Crate destroyed, barrel, defense, defeat PASS
+L2 Breakwater Crate destroyed, barrel, defense, cinematic victory PASS
+L3 Smuggler’s Run Crate destroyed, barrel, defense, defeat PASS
+L4 Last Anchorage Crate destroyed, barrel, defense, cinematic victory PASS
+L5 High Tide Crate destroyed, barrel, defense, defeat PASS
+L6 Dust Patrol Bags destroyed, barrel, defense, cinematic victory PASS
+L7 Fort Mirage Fence destroyed, barrel, defense, defeat PASS
+L8 Haywire Fence destroyed, barrel, defense, cinematic victory PASS
+L9 Silo Siege Fence destroyed, barrel, defense, defeat PASS
+L10 Gridlock Steel destroyed, barrel, defense, cinematic victory PASS
+L11 Last Exit Steel destroyed, barrel, defense, defeat PASS
+P12 save migration, locks, selection and replay PASS
+P12 harbour camera and lanes PASS
+P12 Dock Strike Locker destroyed, barrel, defense, cinematic victory PASS
+P13 harbour camera and lanes PASS
+P13 Heavy Lift Cargo destroyed, barrel, defense, defeat PASS
+P0 Palm Point Crate destroyed, barrel, defense, cinematic victory PASS
+P1 The Landing Crate destroyed, barrel, defense, defeat PASS
+P2 Breakwater Crate destroyed, barrel, defense, cinematic victory PASS
+P3 Smuggler’s Run Crate destroyed, barrel, defense, defeat PASS
+P4 Last Anchorage Crate destroyed, barrel, defense, cinematic victory PASS
+P5 High Tide Crate destroyed, barrel, defense, defeat PASS
+P6 Dust Patrol Bags destroyed, barrel, defense, cinematic victory PASS
+P7 Fort Mirage Fence destroyed, barrel, defense, defeat PASS
+P8 Haywire Fence destroyed, barrel, defense, cinematic victory PASS
+P9 Silo Siege Fence destroyed, barrel, defense, defeat PASS
+P10 Gridlock Steel destroyed, barrel, defense, cinematic victory PASS
+P11 Last Exit Steel destroyed, barrel, defense, defeat PASS
+DONE
