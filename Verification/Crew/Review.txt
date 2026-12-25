@@ -1,0 +1,28 @@
+Unity Editor Play Mode
+PASS L preview only
+PASS L confirm recruit
+PASS L cancel
+PASS L buy
+PASS L deploy
+PASS P preview only
+PASS P confirm recruit
+PASS P cancel
+PASS P buy
+PASS P deploy
+PASS 540x1190 preview only
+PASS 540x1190 confirm recruit
+PASS 540x1190 cancel
+PASS 540x1190 buy
+PASS 540x1190 deploy
+PASS 1024x768 preview only
+PASS 1024x768 confirm recruit
+PASS 1024x768 cancel
+PASS 1024x768 buy
+PASS 1024x768 deploy
+PASS 768x1024 preview only
+PASS 768x1024 confirm recruit
+PASS 768x1024 cancel
+PASS 768x1024 buy
+PASS 768x1024 deploy
+PASS profile unchanged
+DONE

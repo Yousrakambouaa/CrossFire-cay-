@@ -68,7 +68,7 @@ class CayImport : AssetPostprocessor
             if (assetPath.EndsWith("/texture.png")) { t.filterMode = FilterMode.Point; t.mipmapEnabled = false; }
             return;
         }
-        bool ui = assetPath.Contains("/Art/");
+        bool ui = assetPath.Contains("/Art/") || assetPath.Contains("/Resources/Operative");
         t.maxTextureSize = assetPath.Contains("/Cast/") || assetPath.Contains("/Backdrop") ? 2048 : ui || assetPath.Contains("Sand") || assetPath.Contains("Wave") ? 1024 : 512;
         t.alphaIsTransparency = ui;
         t.mipmapEnabled = !ui;

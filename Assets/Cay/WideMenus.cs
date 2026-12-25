@@ -31,7 +31,7 @@ namespace Cay
                 case Page.Home: WideHome(); break;
                 case Page.Campaign: Campaign(); break;
                 case Page.Store: case Page.Armory: WideGear(page == Page.Store); break;
-                case Page.Crew: WideCrew(); break;
+                case Page.Crew: Crew(); break;
                 case Page.Settings: WideSettings(); break;
                 case Page.Reset: case Page.Confirm: WideConfirm(page == Page.Reset); break;
                 case Page.Pause: WidePause(); break;
@@ -115,25 +115,6 @@ namespace Cay
                     u.Button(bag.Pair < 0 ? "MERGE    /    NEED A PAIR" : "MERGE  2 x L" + (bag.Pair + 1) + "   >   L" + (bag.Pair + 2), x, y + 138, w, 48, bag.Pair >= 0 ? () => Improve(true) : null, 1, 15);
                 }
             }
-        }
-        void WideCrew()
-        {
-            u.Back(true); WideHeader("CREW", true);
-            float x = W * .741f, y = Y + 32, w = Mathf.Min(344, W * .46f);
-            preview = new Inspection(book, p, u, agent, y, true, W * .255f, W * .47f, H - 82);
-            u.Panel(y, 304, w, x);
-            u.Label(book.names[agent].ToUpperInvariant(), x, y - 107, w - 18, 48, 37, Gold, true);
-            u.Label(new[] { "POINT OPERATIVE", "RIFLEMAN", "HEAVY", "ELITE SNIPER" }[agent] + "    /    " + book.hp[agent] + " HP", x, y - 68, w - 20, 26, 16, Mint);
-            for (int i = 0; i < 4; i++)
-            {
-                int id = i; u.Button(book.names[i], x + (i % 2 - .5f) * (w - 22) * .5f, y - 16 + i / 2 * 54, (w - 32) * .5f, 49, () => { agent = id; Go(Page.Crew); }, i == agent ? 3 : 1, 18);
-            }
-            bool owned = (p.roster & (1 << agent)) != 0;
-            u.Button(p.actor == agent ? "DEPLOYED" : owned ? "SELECT" : "RECRUIT    $" + book.prices[agent], x, y + 107, w - 28, 56, p.actor != agent && (owned || p.cash >= book.prices[agent]) ? () =>
-            {
-                if (!owned) { offer = agent + 6; Go(Page.Confirm); } else { p.actor = agent; p.Save(); Home(); }
-            }
-            : null);
         }
         void WideSettings()
         {

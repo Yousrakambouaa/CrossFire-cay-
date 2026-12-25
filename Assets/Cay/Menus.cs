@@ -100,25 +100,6 @@ namespace Cay
             }
         }
         void Improve(bool merge) { if (p.Improve(item, merge)) fx.Tap(true); Go(page); }
-        void Crew()
-        {
-            Header("CREW");
-            string[] roles = { "POINT OPERATIVE", "RIFLEMAN", "HEAVY", "ELITE SNIPER" };
-            u.Panel(u.mid + 6, 398);
-            preview = new Inspection(book, p, u, agent, u.mid - 69, true);
-            u.Label(book.names[agent].ToUpperInvariant(), 200, u.mid + 67, 332, 50, 36, Gold, true);
-            u.Label(roles[agent] + "    /    " + book.hp[agent] + " HP", 200, u.mid + 104, 330, 28, 17, White);
-            for (int i = 0; i < 4; i++)
-            {
-                int id = i; u.Button(book.names[i], 74 + i * 84, u.mid + 157, 81, 50, () => { agent = id; Go(Page.Crew); }, i == agent ? 3 : 1, 17);
-            }
-            bool owned = (p.roster & (1 << agent)) != 0;
-            u.Button(p.actor == agent ? "DEPLOYED" : owned ? "SELECT" : "RECRUIT    $" + book.prices[agent], 200, H - 82, 337, 65, p.actor != agent && (owned || p.cash >= book.prices[agent]) ? () =>
-            {
-                if (!owned) { offer = agent + 6; Go(Page.Confirm); } else { p.actor = agent; p.Save(); Home(); }
-            }
-            : null);
-        }
         void Confirm()
         {
             bool crew = offer >= 6;
@@ -136,7 +117,7 @@ namespace Cay
             bool crew = offer >= 6;
             int price = crew ? book.prices[agent] : book.items[item].cost;
             {
-                if (crew && p.cash >= price && (p.roster & (1 << agent)) == 0) { p.cash -= price; p.roster |= 1 << agent; p.actor = agent; p.Save(); }
+                if (crew && p.cash >= price && (p.roster & (1 << agent)) == 0) { p.cash -= price; p.roster |= 1 << agent; p.actor = agent; p.Save(); deployedAt = Time.unscaledTime; }
                 if (!crew) p.Buy(book, item); fx.Tap(true); Go(crew ? Page.Crew : Page.Store);
             }
         }

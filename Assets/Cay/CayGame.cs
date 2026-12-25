@@ -134,6 +134,7 @@ namespace Cay
         }
         void OnDestroy()
         {
+            preview?.Close();
             Canvas.willRenderCanvases -= UpdateThreatLine;
 #if UNITY_ANDROID && !UNITY_EDITOR
             ReleaseRotationSensor();
@@ -164,6 +165,7 @@ namespace Cay
         }
         void Go(Page next)
         {
+            if (next != Page.Crew) deployedAt = -1;
             if (next == Page.Campaign)
             {
                 contractsOpen = false;
@@ -416,6 +418,7 @@ namespace Cay
             }
             age += Time.unscaledDeltaTime; u.Animate(age); fx.Tick();
             if (page == Page.Campaign) OperationsStep();
+            if (page == Page.Crew) CrewStep();
             ReadInput();
             if (page != Page.Match && island != null) island.Tick();
             if (page == Page.Chest) ChestStep(dt);

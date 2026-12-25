@@ -148,9 +148,9 @@ namespace Cay
             Check(g.page == Page.Crew, "same-frame tap");
             Log("PASS same-frame input system tap");
             Shot("Crew");
-            Tap(326, 557); yield return Wait(.45f); Shot("Viper");
+            Tap(340, 664); yield return Wait(.45f); Shot("Viper");
             Tap(355, 38); Tap(312, 622); yield return Wait(.4f); Shot("Contracts");
-            Tap(355, 38); Tap(356, 38); yield return Wait(.4f); Shot("Settings"); Tap(355, 38);
+            Tap(40, 38); Tap(356, 38); yield return Wait(.4f); Shot("Settings"); Tap(355, 38);
             Tap(105, 763); yield return Wait(.45f); Shot("Store");
             Tap(200, 644); Tap(200, 654); Check(g.p.cash == 135 && g.p.bags[0].Pair == 0, "purchase");
             Tap(200, 721); Tap(200, 754); Check(g.p.bags[0].Rank == 2, "merge UI");

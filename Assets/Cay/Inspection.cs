@@ -9,6 +9,9 @@ namespace Cay
         readonly Camera lens;
         readonly RenderTexture buffer;
         readonly float yaw, tilt;
+        readonly UnityEngine.UI.RawImage display;
+        readonly float entered;
+        readonly bool operative;
 
         public Inspection(CayBook book, Profile profile, InkUI ui, int index, float y, bool crew, float x = 200, float width = 328, float height = 0, bool clear = false)
         {
@@ -18,20 +21,34 @@ namespace Cay
             lens.transform.SetParent(root, false);
             lens.orthographic = true;
             lens.clearFlags = CameraClearFlags.SolidColor;
-            lens.backgroundColor = clear ? Color.clear : new Color(.064f, .112f, .17f, 1);
+            operative = crew;
+            entered = Time.unscaledTime;
+            lens.backgroundColor = crew || clear ? Color.clear : new Color(.064f, .112f, .17f, 1);
             lens.depth = -5;
             lens.nearClipPlane = .05f;
             lens.farClipPlane = 8;
             lens.allowHDR = false;
             float w = width, h = height > 0 ? height : crew ? 220 : 114;
-            buffer = new RenderTexture((int)w * 2, (int)h * 2, 24);
+            float density = crew ? Mathf.Min(profile.high ? 2 : 1.5f, 1024f / Mathf.Max(w,h)) : 2;
+            buffer = new RenderTexture((int)(w*density), (int)(h*density), 24, RenderTextureFormat.ARGB32);
             lens.targetTexture = buffer; lens.aspect = (float)buffer.width / buffer.height;
             if (crew)
             {
                 var model = new Performer(book, root, index, profile.rifle, profile.helmet, profile.vest);
                 subject = model.root;
-                lens.orthographicSize = Mathf.Max(.558f, .68f / lens.aspect);
-                lens.transform.localPosition = new Vector3(.13f, Mathf.Max(.91f, 1.89f - lens.orthographicSize), -3);
+                model.anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                model.anim.updateMode = AnimatorUpdateMode.UnscaledTime;
+                model.anim.Play("Rifle Idle", 0, .16f);
+                model.anim.Update(0);
+                var lighting = new MaterialPropertyBlock();
+                foreach (var r in subject.GetComponentsInChildren<Renderer>())
+                {
+                    r.GetPropertyBlock(lighting);
+                    lighting.SetFloat("_Studio", 1);
+                    r.SetPropertyBlock(lighting);
+                }
+                lens.orthographicSize = Mathf.Max(1.015f, .76f / lens.aspect);
+                lens.transform.localPosition = new Vector3(Mathf.Lerp(.255f, .19f, Mathf.InverseLerp(.82f,1.03f,lens.aspect)), .91f, -3);
                 yaw = 161;
             }
             else
@@ -43,12 +60,22 @@ namespace Cay
                 yaw = gun ? 172 : 154;
                 tilt = gun ? 8 : 0;
             }
-            ui.Box(x, y, w, h, Color.white).texture = buffer;
+            display = ui.Box(x, y, w, h, Color.white);
+            display.texture = buffer;
             Tick();
         }
 
         public void Tick()
         {
+            if (operative)
+            {
+                float t = Mathf.Clamp01((Time.unscaledTime-entered)*4.5f);
+                float ease = 1 - Mathf.Pow(1-t,3);
+                subject.localRotation = Quaternion.Euler(0, yaw - 13*(1-ease) + 4*Mathf.Sin(Time.unscaledTime*.66f), 0);
+                display.color = new Color(1,1,1,.45f+.55f*ease);
+                display.rectTransform.localScale = Vector3.one*(.955f+.045f*ease);
+                return;
+            }
             subject.localRotation = Quaternion.Euler(0, yaw + 12 * Mathf.Sin(Time.unscaledTime * .82f), tilt);
         }
 

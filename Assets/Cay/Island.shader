@@ -7,6 +7,7 @@ Shader "Cay/Printed color" {
  _Flow("Flow",Float)=0
  _Cull("Cull",Float)=2
  [HideInInspector] _Fracture("Local impact",Vector)=(0,0,0,0)
+ [HideInInspector] _Studio("Crew lighting",Float)=0
  [HideInInspector] _DockFinish("Dock paint",Float)=0
  [HideInInspector] _MiddleScar("Second impact",Vector)=(0,0,0,0)
  [HideInInspector] _HitTime("Impact time",Float)=0
@@ -29,7 +30,7 @@ Shader "Cay/Printed color" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
- float4 _MiddleScar, _Glazing, _BaseMap_ST, _Fracture, _FirstScar; half4 _BaseColor; float _Ink,_Flow,_Stone,_HitTime,_DockFinish;
+ float4 _MiddleScar, _Glazing, _BaseMap_ST, _Fracture, _FirstScar; half4 _BaseColor; float _Ink,_Flow,_Stone,_HitTime,_DockFinish,_Studio;
  CBUFFER_END
  struct V {float4 position:SV_POSITION;float2 uv:TEXCOORD0;half3 n:TEXCOORD1;float3 pos:TEXCOORD2;half fog:TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
  struct Attributes { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -135,6 +136,10 @@ Shader "Cay/Printed color" {
  // Keep painted masonry legible on the unlit side of the course.
  tone=lerp(tone,half3(1.02,1.0,.98),_Stone);
  half3 c=albedo*tone;
+ if(_Studio>0){
+    half rim=1-smoothstep(.16,.61,v);
+    c=c*half3(1.09,1.06,1.04)+rim*rim*half3(.55,.29,.095)*saturate(n.y*.6-n.x*.75+.17);
+ }
  c=lerp(c,half3(.012,.018,.028),_Ink*(1-smoothstep(.08,.23,v)));
  return half4(MixFog(c,i.fog),1);}
  ENDHLSL
