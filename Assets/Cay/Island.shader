@@ -6,6 +6,8 @@ Shader "Cay/Printed color" {
  _Stone("Concrete fill",Range(0,1))=0
  _Flow("Flow",Float)=0
  _Cull("Cull",Float)=2
+ [HideInInspector] _RestX("Rest horizontal",Vector)=(0,0,0,0)
+ [HideInInspector] _RestY("Rest vertical",Vector)=(0,0,0,0)
  [HideInInspector] _Fracture("Local impact",Vector)=(0,0,0,0)
  [HideInInspector] _Studio("Crew lighting",Float)=0
  [HideInInspector] _DockFinish("Dock paint",Float)=0
@@ -30,9 +32,9 @@ Shader "Cay/Printed color" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
- float4 _MiddleScar, _Glazing, _BaseMap_ST, _Fracture, _FirstScar; half4 _BaseColor; float _Ink,_Flow,_Stone,_HitTime,_DockFinish,_Studio;
+ float4 _RestX, _RestY, _MiddleScar, _Glazing, _BaseMap_ST, _Fracture, _FirstScar; half4 _BaseColor; float _Ink,_Flow,_Stone,_HitTime,_DockFinish,_Studio;
  CBUFFER_END
- struct V {float4 position:SV_POSITION;float2 uv:TEXCOORD0;half3 n:TEXCOORD1;float3 pos:TEXCOORD2;half fog:TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
+ struct V {float4 position:SV_POSITION;float2 uv:TEXCOORD0;half3 n:TEXCOORD1;float3 pos:TEXCOORD2;half fog:TEXCOORD3;float2 rest:TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
  struct Attributes { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
  V vert(Attributes input){
  UNITY_SETUP_INSTANCE_ID(input);
@@ -46,6 +48,7 @@ Shader "Cay/Printed color" {
     p.z=clamp((p.z-.1846465)*1.04+.1846465,0,.369293);
  }
  V o; UNITY_TRANSFER_INSTANCE_ID(input,o); o.pos=TransformObjectToWorld(p.xyz);o.position=TransformWorldToHClip(o.pos);
+ o.rest=float2(dot(_RestX,p),dot(_RestY,p));
  o.n=TransformObjectToWorldNormal(n);o.uv=TRANSFORM_TEX(uv,_BaseMap)+_Flow*_Time.y*float2(.011,.018);
  o.fog=ComputeFogFactor(o.position.z);return o;}
  // Zigzag fissures embedded in the FBX surface. No detached planes at grazing angles.
@@ -62,6 +65,32 @@ Shader "Cay/Printed color" {
     float split=max(fissure(float2(q.x,q.y-q.x*.36)),fissure(float2(q.y,q.x+q.y*.47)));
     split=max(split,fissure(float2(-q.x,q.y+q.x*.72+.009))*.77);
     return saturate(max(pit,split))*smoothstep(.015,.26,mark.z);
+ }
+ // Thin tears follow the weave. Hay separates along uneven bands of straw.
+ half3 tear(half3 paint,float2 local,float4 mark,float wear){
+    float2 q=(local-mark.xy)/(.069+.078*wear);
+    bool hay=mark.w>4.5;
+    q.x+=q.y*(hay?.29:.43);
+    q.y+=q.x*(hay?-.18:.25);
+    float2 strand=hay?q.yx:q.xy;
+    strand.y+=.041*sin(strand.x*4+mark.x*22)+.016*sin(strand.x*11+mark.y*17);
+    float lane=floor(strand.y*10+strand.x*.72);
+    float seed=frac(lane*.617+abs(lane)*.193+mark.x*7+floor(abs(lane)*.5)*.41);
+    float along=abs(strand.x+.45*(seed-.5));
+    float extent=(hay?1.45:1.03)*(1-saturate(abs(strand.y)*1.4))*(.39+seed*.82);
+    float edge=abs(strand.y+.06*sin(strand.x*9));
+    float seam=1-smoothstep(.008,.052,abs(frac(strand.y*10+strand.x*(.23+seed*.9))-.48)*.12);
+    float fibers=(1-smoothstep(extent,extent+.045,along))*seam*smoothstep(.01,.15,extent);
+    fibers*=.42+.58*seed;
+    float split=1-smoothstep(.028,.09,edge+along*(hay?.24:.14)-.094+.055*seed);
+    half3 glint=hay?half3(1,.66,.105):half3(.92,.59,.26);
+    paint=lerp(paint,paint*(hay?.29:.16),saturate(split+fibers*.41));
+    paint=lerp(paint,glint,fibers*(hay?.75:.43)*(1-.87*split));
+    if(!hay){
+        float run=abs(q.x-.36*q.y+.037*sin(q.y*12));
+        paint=lerp(paint,glint,.55*(1-smoothstep(.02,.17,run))*smoothstep(.07,.24,-q.y)*(1-smoothstep(.39,1.85,-q.y)));
+    }
+    return paint;
  }
  // Recessed enamel with an exposed steel rim. The same XY projection
  // is visible from the firing line and from behind the case.
@@ -113,7 +142,12 @@ Shader "Cay/Printed color" {
     float2 local=i.pos.xy-TransformObjectToWorld(float3(0,0,0)).xy;
     float4 latest=_Fracture;
     latest.z*=lerp(.62,1,smoothstep(0,.14,_Time.y-_HitTime));
-    if(latest.w==2){
+    if(latest.w>=4){
+       albedo=tear(albedo,i.rest,_FirstScar,latest.z);
+       if(_MiddleScar.w>0) albedo=tear(albedo,i.rest,_MiddleScar,latest.z);
+       if(latest.w>0 && any(abs(latest.xy-_FirstScar.xy)>.001) && any(abs(latest.xy-_MiddleScar.xy)>.001))
+           albedo=tear(albedo,i.rest,latest,latest.z);
+    }else if(latest.w==2){
        albedo*=1-.22*latest.z;
        albedo=dent(albedo,local,_FirstScar,latest.z);
        if(_MiddleScar.w>0) albedo=dent(albedo,local,_MiddleScar,latest.z);

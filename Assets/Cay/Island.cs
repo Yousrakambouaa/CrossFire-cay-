@@ -15,14 +15,14 @@ namespace Cay
         public Performer scout, rival;
         public Transform chest, hinge;
         readonly ArenaSet set;
-        readonly bool paved;
+        readonly bool paved, field;
         public Island(CayBook book, int arena = 0)
         {
             b = book; root = new GameObject("Palm Point").transform;
             if (arena > 0)
             {
                 root.name = CayBook.Arenas[arena];
-                paved = arena >= 3;
+                paved = arena >= 3; field = arena == 2;
                 set = new ArenaSet(root, book, arena);
                 beaches.Add(new Bounds(new Vector3(0, 0, 10), new Vector3(12, .01f, 44)));
                 return;
@@ -92,7 +92,7 @@ namespace Cay
             foreach (var beach in beaches) if (beach.Contains(contact)) return true;
             return false;
         }
-        public void SandBurst(Vector3 at, float power, bool detailed) => breakage.Sand(at, power, detailed, paved);
+        public void SandBurst(Vector3 at, float power, bool detailed) => breakage.Sand(at, power, detailed, paved, field);
         public Transform Put(string name, float x, float y, float z, float scale, float yaw = 0)
         {
             var t = Object.Instantiate(b.Model(name), root).transform;
@@ -108,9 +108,10 @@ namespace Cay
         }
         void Block(Barrier p)
         {
-            if (p.kind is Prop.Fence or Prop.Bags or Prop.Steel or Prop.Cargo or Prop.Locker)
+            if (p.kind is Prop.Fence or Prop.Bags or Prop.Steel or Prop.Hay)
             {
                 blocks[p] = set.Cover(p);
+                if (p.Soft) soft[p] = new SoftCover(set, p, blocks[p], root, b.sand);
                 return;
             }
             var t = Put(p.kind switch { Prop.Barrel => "Explosive barrel", Prop.Wall => "Intact concrete block", _ => "Wooden supply crate" }, p.x, p.bottom, p.Z, 1, p.home || p.kind != Prop.Crate ? 180 : 0);
@@ -126,25 +127,23 @@ namespace Cay
         static readonly int Scar = Shader.PropertyToID("_Fracture");
         static readonly int FirstScar = Shader.PropertyToID("_FirstScar");
         readonly Dictionary<Barrier, float> kicks = new();
-        public void Damage(Barrier p, Vector3 point, bool secondary, float intensity, bool detailed)
+        readonly Dictionary<Barrier,SoftCover> soft = new();
+        public void Damage(Barrier p, Vector3 point, bool secondary, float intensity, bool detailed, CombatVfx effects=null)
         {
             if (!blocks.TryGetValue(p, out var t)) return;
             breakage.Burst(p, point, secondary, intensity, detailed);
+            if (p.Soft) soft[p].Strike(point,effects);
             if (p.hp == 0)
             {
                 blocks.Remove(p);
+                kicks.Remove(p);
+                if (p.Soft) return;
                 t.gameObject.SetActive(false);
                 Object.Destroy(t.gameObject);
                 return;
             }
-            if (p.kind == Prop.Crate)
-            {
-                kicks[p] = Time.time;
-                var tint = new MaterialPropertyBlock();
-                tint.SetColor("_BaseColor", Color.Lerp(new Color(.73f, .63f, .53f), Color.white, (float)p.hp / p.max));
-                foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
-                    if (!r.transform.name.StartsWith("Impact scar")) r.SetPropertyBlock(tint);
-            }
+            if (p.Soft) return;
+            if (p.kind == Prop.Crate) kicks[p] = Time.time;
             if (p.kind == Prop.Wall)
             {
                 // Keep the mesh, authored UVs, tint and orientation. Coordinates
@@ -158,8 +157,7 @@ namespace Cay
                 fracture.SetVector(Scar, mark);
                 renderer.SetPropertyBlock(fracture);
             }
-            else if (p.kind == Prop.Crate) breakage.Mark(p, t, point);
-            else set.Scar(t, p, point);
+            else ArenaSet.Scar(t, p, point);
         }
         public Vector3 Collect(float x)
         {
@@ -170,6 +168,7 @@ namespace Cay
         public void Tick()
         {
             breakage?.Tick(Time.deltaTime);
+            foreach (var cover in soft.Values) cover.Tick();
             foreach (var pair in blocks)
             {
                 var p = pair.Key;
@@ -197,6 +196,7 @@ namespace Cay
         }
         public void Dispose()
         {
+            foreach (var cover in soft.Values) cover.Dispose();
             breakage?.Dispose();
             set?.Dispose();
             foreach (var m in root.GetComponentsInChildren<MeshFilter>()) if (m.name == "Lagoon" || m.name == "Sand spit") Object.Destroy(m.sharedMesh);

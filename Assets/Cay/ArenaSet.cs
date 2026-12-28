@@ -71,7 +71,8 @@ namespace Cay
             model.localRotation = Quaternion.Euler(0, yaw, 0) * model.localRotation;
             var renderers = model.GetComponentsInChildren<MeshRenderer>();
             var bounds = renderers[0].bounds;
-            bool mapped = id is "Tractor" or "Fence" or "Bags" or "Tent" or "Jeep" or "Wheat" or "Hay" or "Steel";
+            string atlas = id.EndsWith("Pieces") ? id.Substring(0,id.Length-6) : id;
+            bool mapped = atlas is "Tractor" or "Fence" or "Bags" or "Ruptured" or "Tent" or "Jeep" or "Wheat" or "Hay" or "Steel";
             foreach (var r in renderers)
             {
                 bounds.Encapsulate(r.bounds);
@@ -79,7 +80,7 @@ namespace Cay
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var m = mats[i];
-                    if (mapped) mats[i] = Paint(id, Color.white, Resources.Load<Texture2D>("Arenas/" + id), .68f);
+                    if (mapped) mats[i] = Paint(atlas, Color.white, Resources.Load<Texture2D>("Arenas/" + atlas), .68f);
                     else if (r.name.Contains("wheel")) mats[i] = Paint("Rubber", Tint("232637"));
                     else if (Enamel.TryGetValue(id, out var hex))
                     {
@@ -200,7 +201,9 @@ namespace Cay
             Place("Ducts",4.5f,26,1.06f,90);
             for(int i=0;i<3;i++) Place("Skid",-3.42f,24.5f,.18f,6*i,.18f*i);
             Place("Skid",4.4f,-6,.2f,23);
-            Place("Cargo",4.5f,-6,1.18f,23,.2f);
+            var supply = Object.Instantiate(book.Model("Wooden supply crate"), root).transform;
+            supply.localScale = Vector3.one * (1.18f / supply.GetComponentInChildren<Renderer>().bounds.size.y);
+            supply.SetPositionAndRotation(new Vector3(4.4f,.2f,-6),Quaternion.Euler(0,23,0));
             Crane(5.6f,33,1);
             Crane(-14,13,-1);
             Crane(-3,-14,1);
@@ -321,7 +324,7 @@ namespace Cay
                     float z = 2+j*7;
                     Slab("D2985F",x,3.65f,z,1.6f,3.65f,1.6f);
                     Place("rock_1.001",side*15,z,4+j,40*j);
-                    Place(j%2==0?"cactus_3.005":"cactus_2.001",side*6.7f,z, j%2==0?1.76f:.87f,73*j);
+                    if (j==3) Place("Bags",side*7.2f,z,.84f,side*63);
                 }
                 Place("house6.002",side*12,27,7,side*80);
                 Place("Fence",side*7,17,1.2f,90);
@@ -344,7 +347,7 @@ namespace Cay
             Place("Fence",-2,-8,1.26f,12);
             Place("Tractor",-3,-11,2.1f,140);
             Place("Silo",-.7f,-22,9);
-            for(int i=-3;i<=3;i++) Place("bush",i*3,-18,3.2f+i%3,37*i);
+            for(int i=-3;i<=3;i++) Place("Wheat",i*3,-18,1.45f+.12f*(i%3),37*i);
             Place("WaterTower",10,11,8.5f);
             Place("Tractor",-8,15,2.2f,46);
             for (int side=-1;side<=1;side+=2)
@@ -356,7 +359,13 @@ namespace Cay
                     float z= j*3.6f-2;
                     Place("Fence",side*6.4f,z,1.08f,90);
                     Place("Wheat",side*7.6f,z+.5f,1.34f,90+j*17);
-                    Place("bush",side*10.2f,z,2.4f+j%3,42*j);
+                    if (j==1 || j==6)
+                    {
+                        float angle=side*(j==1?14:-9);
+                        Place("Hay",side*9.6f,z,1.04f,angle);
+                        Place("Hay",side*9.6f,z,.86f,angle+5,1.03f);
+                    }
+                    else if (j!=4) Place("Wheat",side*(9.2f+.24f*(j%3)),z-.63f,1.1f+.14f*(j%4),side*31*j);
                 }
                 for(int j=0;j<3;j++)
                     Place("Hay",side*(4.5f+j%2*1.88f),24.7f+j*.62f,.85f,8,j==2?.84f:0);
@@ -384,7 +393,6 @@ namespace Cay
                 }
                 Place("trafficlight_A",side*6.6f,24,4.3f,180,.15f);
                 Place("firehydrant",side*6.6f,3,.86f,30,.15f);
-                Place("bench",side*7.5f,10,1,side*90,.15f);
                 Place("dumpster",side*7.6f,19,1.5f,13,.15f);
                 Place("Steel",side*7,15,1.1f,5,.15f);
                 Place(side>0?"Building3_Big":"Building4",side*11,49,16,180);
@@ -406,7 +414,6 @@ namespace Cay
             for(int i=-6;i<=6;i++) Slab("E8E4D7",i*.85f,.009f,25,.45f,.025f,2.8f);
             Place("Taxi",4.2f,29,1.65f,163);
             Place("Police_car",-3.3f,29,1.75f,222);
-            Place("Car_Hatchback",-7.6f,6,1.62f,10,.15f);
             Place("Taxi",7.5f,14,1.6f,190,.15f);
             Place("Building2_Large",-3.8f,68,18,180);
             Slab("586978",0,4,74,50,4,1);
@@ -419,14 +426,20 @@ namespace Cay
         public Transform Cover(Barrier p) => Place(p.kind.ToString(), p.x, p.Z, p.height,
             (p.kind == Prop.Steel ? 90 : 0) + (p.home ? 180 : 0), p.bottom, p.Volume.size);
 
-        public void Scar(Transform host, Barrier p, Vector3 point)
+        public Transform Sections(Barrier p) => Place(p.kind+"Pieces",p.x,p.Z,p.height,
+            p.home ? 180 : 0,p.bottom,p.Volume.size);
+
+        // Uniform scale preserves the authored proportions of the collapsed pile.
+        public Transform Remains(Barrier p) => Place("Ruptured",p.x,p.Z,p.width*.29f,p.home ? 180 : 0,p.bottom);
+
+        public static void Scar(Transform host, Barrier p, Vector3 point)
         {
             foreach (var r in host.GetComponentsInChildren<MeshRenderer>())
             {
                 var properties = new MaterialPropertyBlock();
                 r.GetPropertyBlock(properties);
                 var local = point - r.transform.position;
-                var mark = new Vector4(local.x, local.y, 1f-(float)p.hp/p.max, p.Metal ? 2 : p.kind == Prop.Cargo ? 3 : 1);
+                var mark = new Vector4(local.x, local.y, 1f-(float)p.hp/p.max, p.Metal ? 2 : 3);
                 if (properties.GetVector("_FirstScar").w == 0) properties.SetVector("_FirstScar",mark);
                 else if (properties.GetVector("_MiddleScar").w == 0)
                     properties.SetVector("_MiddleScar", mark);

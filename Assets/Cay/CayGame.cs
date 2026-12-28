@@ -316,7 +316,7 @@ namespace Cay
         void DamageCover(Barrier block, Vector3 point, bool secondary, float intensity)
         {
             visuals.Cover(block, point, intensity, secondary);
-            island.Damage(block, point, secondary, intensity, visuals.Detailed(point));
+            island.Damage(block, point, secondary, intensity, visuals.Detailed(point), visuals);
         }
         void Impact(bool home, Vector3 pos, Hit hit, int dealt, Barrier block)
         {
@@ -325,19 +325,24 @@ namespace Cay
             if (blast) { fx.Sfx("boom", .92f); shake = .12f; fx.Buzz(); }
             else if (block != null)
             {
-                bool wood = block.Wood;
-                fx.Sfx(wood ? "wood" : "tap", .56f * duel.ImpactScale, wood ? 1.14f : .72f);
-                if (block.hp == 0)
+                if (block.Soft)
+                    fx.Sfx("rustle",block.hp==0 ? .73f : .49f,block.kind==Prop.Bags ? .82f : 1.14f);
+                else
                 {
-                    fx.Sfx(wood ? "rustle" : "debris", .63f, wood ? .83f : .68f);
-                    if (!wood) fx.Sfx("boom", .21f, 1.45f);
-                    shake = .045f;
+                    bool wood = block.Wood;
+                    fx.Sfx(wood ? "wood" : "tap", .56f * duel.ImpactScale, wood ? 1.14f : .72f);
+                    if (block.hp == 0)
+                    {
+                        fx.Sfx(wood ? "rustle" : "debris", .63f, wood ? .83f : .68f);
+                        if (block.kind == Prop.Wall) fx.Sfx("boom", .21f, 1.45f);
+                        shake = .045f;
+                    }
                 }
             }
             else if (hit == Hit.Miss && island.SandHit(duel.Origin(home), pos, out var sand))
             {
                 if (CayBook.Arena(mission) >= 3) visuals.Pavement(sand, duel.ImpactScale);
-                else visuals.Sand(sand, duel.ImpactScale);
+                else visuals.Sand(sand, duel.ImpactScale, CayBook.Arena(mission)==2);
                 island.SandBurst(sand, duel.ImpactScale, visuals.Detailed(sand));
                 fx.Sfx("tap", .3f);
             }

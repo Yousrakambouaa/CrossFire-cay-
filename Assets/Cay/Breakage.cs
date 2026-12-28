@@ -18,8 +18,8 @@ namespace Cay
             public bool bounced;
         }
         readonly Piece[] pieces;
-        readonly Mesh chunk, board, split;
-        readonly Material stone, oak, grain, charcoal, iron;
+        readonly Mesh chunk, board;
+        readonly Material stone, oak, grain, iron, straw, canvas;
         int pieceIndex;
         readonly Transform root;
         readonly System.Random rng = new(9501);
@@ -40,10 +40,10 @@ namespace Cay
             stone.SetFloat("_Ink", .18f);
             oak = Paint(new Color(.51f, .235f, .085f));
             grain = Paint(new Color(.83f, .465f, .19f));
-            charcoal = Paint(new Color(.114f, .067f, .043f));
             iron = Paint(new Color(.26f, .235f, .215f));
+            straw = Paint(new Color(.97f,.74f,.27f));
+            canvas = Paint(new Color(.64f,.51f,.31f));
             chunk = Solid(false); board = Solid(true);
-            split = Scars();
             for (int i = 0; i < pieces.Length; i++)
             {
                 var go = new GameObject("Chip");
@@ -78,63 +78,47 @@ namespace Cay
             mesh.triangles = order; mesh.RecalculateNormals(); return mesh;
         }
 
-        static Mesh Scars()
-        {
-            var vertices = new List<Vector3>();
-            const int rays = 6;
-            for (int i = 0; i < rays; i++)
-            {
-                float angle = i * Mathf.PI * 2 / rays;
-                var d = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle) * .31f, 0);
-                var n = new Vector3(-d.y, d.x, 0).normalized;
-                var elbow = d * .48f + n * (i % 2 == 0 ? .12f : -.11f);
-                var tip = d * (i % 3 == 0 ? .66f : 1);
-                Vector3 a = d * .1f + n * .082f, b = d * .1f - n * .082f;
-                vertices.AddRange(new[] { a, b, elbow + n * .03f, b, elbow - n * .03f, elbow + n * .03f, elbow + n * .03f, elbow - n * .03f, tip });
-                var next = (i + 1) * Mathf.PI * 2 / rays;
-                vertices.AddRange(new[] { Vector3.zero, d * .27f, new Vector3(Mathf.Cos(next), Mathf.Sin(next), 0) * .27f });
-            }
-            var mesh = new Mesh { name = "Impact fissure" }; mesh.SetVertices(vertices);
-            int[] order = new int[vertices.Count];
-            for (int i = 0; i < vertices.Count; i++) order[i] = vertices.Count - 1 - i;
-            mesh.triangles = order; mesh.RecalculateNormals(); return mesh;
-        }
-
-        public void Mark(Barrier b, Transform host, Vector3 point)
-        {
-            if (Mathf.Abs(b.Normal(point).z) < .5f) return;
-            float damage = 1 - (float)b.hp / b.max;
-            float radius = .15f + .22f * damage;
-            var mark = new GameObject("Impact scar");
-            mark.transform.SetParent(root, false);
-            float x = Mathf.Clamp(point.x, b.x - b.width * .5f + .025f, b.x + b.width * .5f - .025f);
-            float y = Mathf.Clamp(point.y, b.bottom + .025f, b.Top - .025f);
-            mark.transform.position = new Vector3(x, y, point.z + b.Normal(point).z * (.003f + damage * .01f));
-            mark.transform.rotation = Quaternion.Euler(0, b.home ? 180 : 0, Range(-8, 8));
-            mark.transform.localScale = new Vector3(Mathf.Min(radius, b.width * .5f - Mathf.Abs(x - b.x)), Mathf.Min(radius * 1.55f, Mathf.Min(y - b.bottom, b.Top - y) * 3), 1);
-            mark.transform.SetParent(host, true);
-            mark.AddComponent<MeshFilter>().sharedMesh = split;
-            var r = mark.AddComponent<MeshRenderer>(); r.sharedMaterial = charcoal; r.shadowCastingMode = ShadowCastingMode.Off;
-            // A sliver of exposed grain along the lower edge.
-            var lip = Object.Instantiate(mark, host);
-            lip.transform.position += new Vector3(0, -.014f, -.002f * b.Normal(point).z);
-            lip.GetComponent<MeshRenderer>().sharedMaterial = grain;
-        }
         public void Burst(Barrier b, Vector3 point, bool secondary, float intensity, bool detailed)
         {
             bool wood = b.Wood, fire = b.kind == Prop.Barrel, broken = b.hp == 0;
             Vector3 center = b.Volume.center;
             Vector3 normal = b.Normal(point);
             int count = secondary ? 3 : broken ? (wood ? 16 : 11) : Mathf.RoundToInt(6 * intensity);
+            if (b.Metal && !broken) count = 2;
+            if (b.Soft && !secondary) count = broken ? 23 : b.kind == Prop.Hay ? 9 : 14;
             if (!detailed) count = (count + 1) / 2;
             for (int i = 0; i < count; i++)
             {
                 var p = pieces[pieceIndex++ % (detailed ? pieces.Length : 24)];
+                if (b.Soft)
+                {
+                    bool hay = b.kind == Prop.Hay;
+                    bool cloth = !hay && i%4==0;
+                    p.filter.sharedMesh = board;
+                    p.renderer.sharedMaterial = cloth ? canvas : straw;
+                    p.scale = hay ? new Vector3(Range(.07f,.21f),.012f,.009f) :
+                        cloth ? new Vector3(Range(.04f,.11f),.034f,.006f) : Vector3.one*Range(.012f,.026f);
+                    p.body.localScale = p.scale;
+                    p.body.position = broken && i%2==0 ? center+new Vector3(Range(-.41f,.41f)*b.width,Range(-.3f,.3f),normal.z*b.Depth*.49f) : point;
+                    p.body.rotation = Quaternion.Euler(0,Range(-32,32),Range(-82,82));
+                    p.velocity = normal*Range(.34f,1.21f)+new Vector3(Range(-1,1),Range(-.2f,hay?2.1f:1.2f),0);
+                    p.spin = new Vector3(87,112,Range(-330,330));
+                    p.bounced = true; p.age = 0; p.life = hay ? .71f : .48f;
+                    // A short trickle from the puncture follows the initial puff.
+                    if (!hay && !cloth && !broken)
+                    {
+                        p.age = -.046f * i;
+                        p.velocity = normal * Range(.09f,.24f) + new Vector3(Range(-.065f,.065f),-.32f,0);
+                        p.body.localScale = Vector3.zero;
+                    }
+                    p.body.gameObject.SetActive(true);
+                    continue;
+                }
                 bool plank = wood && broken && i < 6;
                 p.filter.sharedMesh = wood ? board : chunk;
-                p.renderer.sharedMaterial = wood ? (i % 3 == 0 ? grain : oak) : fire || b.Metal ? iron : b.kind == Prop.Bags ? grain : stone;
+                p.renderer.sharedMaterial = wood ? (i % 3 == 0 ? grain : oak) : fire || b.Metal ? iron : stone;
                 float size = Range(.032f, broken ? .164f : .077f);
-                p.scale = b.Metal ? new Vector3(size * 1.6f, size, .018f) :
+                p.scale = b.Metal && !broken ? new Vector3(.028f,.015f,.006f) : b.Metal ? new Vector3(size * 1.6f, size, .018f) :
                     plank ? new Vector3(Range(.31f, .63f) * b.width, .105f, .07f) :
                     wood ? new Vector3(Range(.084f, .256f), .021f, .029f) : new Vector3(size, size * .82f, size * .85f);
                 p.body.localScale = p.scale;
@@ -155,14 +139,14 @@ namespace Cay
                 p.body.gameObject.SetActive(true);
             }
         }
-        public void Sand(Vector3 point, float intensity, bool detailed, bool paved)
+        public void Sand(Vector3 point, float intensity, bool detailed, bool paved, bool field)
         {
             int count = detailed ? 12 : 6;
             for (int i = 0; i < count; i++)
             {
                 var p = pieces[pieceIndex++ % (detailed ? pieces.Length : 24)];
                 p.filter.sharedMesh = chunk;
-                p.renderer.sharedMaterial = paved ? stone : i % 3 == 0 ? oak : grain;
+                p.renderer.sharedMaterial = paved ? stone : field ? (i%2==0 ? oak : canvas) : straw;
                 p.scale = new Vector3(.034f, .052f, .031f) * Range(.64f, 1.24f);
                 p.body.localScale = p.scale;
                 p.body.SetPositionAndRotation(point, Quaternion.Euler(0, Range(0, 360), Range(-40, 40)));
@@ -185,6 +169,7 @@ namespace Cay
             {
                 if (!p.body.gameObject.activeSelf) continue;
                 if ((p.age += dt) >= p.life) { p.body.gameObject.SetActive(false); continue; }
+                if (p.age < 0) continue;
                 p.velocity.y -= dt * 12;
                 var at = p.body.position + p.velocity * dt;
                 float floor = p.scale.y * .5f + Mathf.Abs(p.body.right.y) * p.scale.x * .37f;
@@ -205,7 +190,7 @@ namespace Cay
         }
         public void Dispose()
         {
-            foreach (Object o in new Object[] { chunk, board, split, stone, oak, grain, charcoal, iron }) Object.Destroy(o);
+            foreach (Object o in new Object[] { chunk, board, stone, oak, grain, iron, straw, canvas }) Object.Destroy(o);
         }
     }
 }

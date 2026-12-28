@@ -8,7 +8,7 @@ namespace Cay
     public sealed class CombatVfx : MonoBehaviour
     {
         // Same order as the production Field Guide. Only the stripped URP prefabs are instantiated.
-        enum Kind { Flash, Hit, Ground, Smoke, Explosion, Spark, Metal }
+        enum Kind { Flash, Hit, Ground, Smoke, Explosion, Spark, Metal, Concrete, Wood, Steel, Sand }
         sealed class Burst
         {
             public GameObject root;
@@ -18,7 +18,8 @@ namespace Cay
             public Performer follow;
         }
 
-        readonly Burst[][] pool = new Burst[7][];
+        readonly Burst[][] pool = new Burst[11][];
+        static readonly string[] surfaces = { "Concrete NoCollision", "Wood NoCollision", "Metal", "Sand" };
         Profile profile;
         Camera cam;
         Sprite boom, crack, critical, flare, fire, star, strike, dust;
@@ -46,7 +47,9 @@ namespace Cay
                 for (int j = 0; j < count; j++)
                 {
                     // Reuse Explosion 1's hot, gravity-driven streaks without the fireball or ring.
-                    var source = kind == Kind.Metal ? book.particles[(int)Kind.Explosion].transform.Find("Sparks").gameObject : book.particles[i];
+                    var source = i >= (int)Kind.Concrete
+                        ? Resources.Load<GameObject>("Impacts/WFX_BImpact " + surfaces[i-(int)Kind.Concrete])
+                        : kind == Kind.Metal ? book.particles[(int)Kind.Explosion].transform.Find("Sparks").gameObject : book.particles[i];
                     var root = Instantiate(source, transform);
                     root.SetActive(false);
                     var systems = root.GetComponentsInChildren<ParticleSystem>(true);
@@ -66,15 +69,25 @@ namespace Cay
                         r.receiveShadows = false;
                         b.limits[k] = Mathf.Min(main.maxParticles, kind == Kind.Explosion && ps.name == "Smoke" ? 7 : 14);
                         if (kind == Kind.Flash || kind == Kind.Hit) main.simulationSpace = ParticleSystemSimulationSpace.Local;
-                        if (kind == Kind.Metal)
+                        if (kind == Kind.Metal || (kind == Kind.Steel && ps.name == "Sparks"))
                         {
                             var cone = ps.shape;
+                            cone.enabled = true;
                             cone.shapeType = ParticleSystemShapeType.Cone;
                             cone.angle = 66;
                             cone.radius = .01f;
                             main.startSpeed = new ParticleSystem.MinMaxCurve(4, 11);
                             main.startLifetime = new ParticleSystem.MinMaxCurve(.09f, .24f);
                             main.startSize = .045f;
+                            if (kind == Kind.Steel)
+                            {
+                                main.startLifetime = new ParticleSystem.MinMaxCurve(.16f,.29f);
+                                main.startSize = .082f;
+                                main.startColor = new Color(1,.79f,.32f,1);
+                                var emission = ps.emission;
+                                emission.enabled = true;
+                                emission.SetBursts(new[] { new ParticleSystem.Burst(0, (short)10) });
+                            }
                             r.velocityScale = .045f;
                         }
                         if (kind != Kind.Smoke) continue;
@@ -200,6 +213,7 @@ namespace Cay
         public void Cover(Barrier block, Vector3 point, float power, bool secondary)
         {
             var normal = block.Normal(point);
+            var facing = Quaternion.LookRotation(normal, Mathf.Abs(normal.y)>.98f ? Vector3.forward : Vector3.up);
             if (block.kind == Prop.Barrel)
             {
                 var center = block.Volume.center;
@@ -214,28 +228,48 @@ namespace Cay
             bool broken = block.hp == 0;
             if (block.Metal)
             {
-                Play(Kind.Metal, point, Quaternion.LookRotation(normal), .43f * power, .24f, 1);
+                Play(Kind.Steel, point, facing, .56f * power, .29f, 1.08f);
                 if (broken && !secondary) Word(crack, point, .84f);
                 return;
             }
             bool wood = block.Wood;
             if (secondary && !Detailed(point)) return;
-            var dust = block.kind == Prop.Bags ? new Color(.87f,.7f,.42f,.8f) : wood ? new Color(.91f, .54f, .25f, .75f) : new Color(.78f, .76f, .72f, .78f);
-            Play(Kind.Smoke, point, Quaternion.LookRotation(normal), (broken ? .28f : .22f) * power,
-                .42f, 1.1f, dust, secondary: secondary);
+            if(block.Soft)
+            {
+                bool bags=block.kind==Prop.Bags;
+                Color softDust=bags ? new Color(.92f,.74f,.49f,.72f) : new Color(.97f,.76f,.42f,.38f);
+                if(bags && !secondary)
+                    Play(Kind.Sand,point,facing,.32f*power,.45f,1.38f,softDust);
+                Play(Kind.Smoke,point,facing,(broken ? .27f : bags ? .14f : .105f)*power,.38f,1.18f,softDust,secondary:secondary);
+                return;
+            }
+            var dust = wood ? new Color(.91f, .54f, .25f, .75f) : new Color(.78f, .76f, .72f, .78f);
+            if(secondary) Play(Kind.Smoke,point,facing,.18f*power,.38f,1.2f,dust,secondary:true);
+            else Play(wood ? Kind.Wood : Kind.Concrete,point,facing,(broken?.71f:.48f)*power,.48f,1.55f,dust);
             if (broken && !secondary) Word(crack, point, .88f);
         }
 
-        public void Pavement(Vector3 point, float power) =>
-            Play(Kind.Smoke, point, Quaternion.LookRotation(Vector3.up), .23f * power, .36f, 1.2f, new Color(.65f,.65f,.66f,.76f));
-
-        public void Sand(Vector3 at, float power)
+        public void SettleFill(Vector3 at, bool hay)
         {
+            var dust=hay ? new Color(.93f,.71f,.36f,.34f) : new Color(.88f,.68f,.45f,.53f);
+            Play(Kind.Smoke,at,Quaternion.Euler(-90,0,0),hay ? .14f : .19f,.39f,1.16f,dust,secondary:true);
+        }
+
+        public void Pavement(Vector3 point, float power) =>
+            Play(Kind.Concrete, point, Quaternion.Euler(-90,0,0), .46f * power, .44f, 1.55f, new Color(.65f,.65f,.66f,.76f));
+
+        public void Sand(Vector3 at, float power, bool field)
+        {
+            if(field)
+            {
+                Play(Kind.Sand,at,Quaternion.Euler(-90,0,0),.5f*power,.47f,1.45f,new Color(.63f,.41f,.21f,.8f));
+                return;
+            }
             sandOrigin = at;
             sandStart = Time.time;
             sandSize = .46f * power;
             plume.enabled = true;
-            Play(Kind.Ground, at, Quaternion.Euler(-90, 0, 0), .21f * power, .32f, 1.1f, new Color(1, .77f, .4f));
+            Play(Kind.Sand, at, Quaternion.Euler(-90, 0, 0), .55f * power, .45f, 1.55f, new Color(1, .77f, .4f));
             Play(Kind.Smoke, at, Quaternion.LookRotation(Vector3.up), .26f * power, .4f, 1.15f,
                 new Color(.98f, .81f, .52f, .72f));
         }

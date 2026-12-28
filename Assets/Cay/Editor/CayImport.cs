@@ -12,7 +12,8 @@ class CayImport : AssetPostprocessor
             prop.importLights = prop.importCameras = prop.importAnimation = false;
             prop.animationType = ModelImporterAnimationType.None;
             prop.addCollider = false;
-            prop.isReadable = false;
+            // Only these two small sets use vertex support points for ground contact.
+            prop.isReadable = assetPath.EndsWith("/BagsPieces.fbx") || assetPath.EndsWith("/HayPieces.fbx");
             return;
         }
         if (!assetPath.StartsWith("Assets/Cay/Source/")) return;

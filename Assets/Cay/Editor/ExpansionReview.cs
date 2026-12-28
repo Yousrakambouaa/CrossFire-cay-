@@ -24,6 +24,7 @@ namespace Cay
         public static void Start()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (Application.isBatchMode) UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Cay/Crossfire Cay.unity");
             Directory.CreateDirectory(Dir);
             File.WriteAllText(Dir + "Review.txt", "Unity Play Mode / " + SystemInfo.graphicsDeviceName + "\n");
             SessionState.SetBool(Key, true);
@@ -140,8 +141,8 @@ namespace Cay
                         Check(Mathf.Abs(probe.player.x+Duel.Lane)<.01f && Mathf.Abs(probe.enemy.x)<=Duel.Lane,tag+" bounds");
                         if (index==13)
                         {
-                            var stack=probe.props.Single(b=>b.home && b.bottom>0 && b.kind==Prop.Cargo);
-                            var support=probe.props.Single(b=>b.home && b.kind==Prop.Locker);
+                            var stack=probe.props.Single(b=>b.home && b.bottom>0 && b.kind==Prop.Crate);
+                            var support=probe.props.Single(b=>b.home && b.kind==Prop.Steel && Mathf.Abs(b.x-stack.x)<.8f);
                             var settle=typeof(Duel).GetMethod("Settle",Hidden);
                             settle.Invoke(probe,new object[]{.1f});
                             Check(stack.bottom==support.Top,tag+" support");
@@ -152,7 +153,7 @@ namespace Cay
                             Check(stack.bottom==0,tag+" landed");
                         }
                         var d = g.duel;
-                        var enemyCover = d.props.First(b=>!b.home && (index<6 ? b.kind==Prop.Crate : index>=12 ? b.kind==(index==12?Prop.Locker:Prop.Cargo) : b.kind is Prop.Steel or Prop.Fence or Prop.Bags));
+                        var enemyCover = d.props.First(b=>!b.home && (index<6 ? b.kind==Prop.Crate : index>=12 ? b.kind==(index==12?Prop.Steel:Prop.Crate) : b.kind is Prop.Steel or Prop.Fence or Prop.Bags));
                         Check(d.Trace(false,new Vector2(0,1.5f),out _) == null && d.Trace(true,new Vector2(0,1.5f),out _) == null,tag+" center");
                         yield return null; yield return null; if(index>=12) Shot("Intro");
                         d.left=.01f;
@@ -206,7 +207,9 @@ namespace Cay
                         if(loss) d.player.health=1;
                         yield return null; yield return null; if(index>=12) Shot("Defense");
                         for(int j=0;j<4;j++) yield return null;
-                        Check(d.player.health<d.player.max,tag+" incoming");
+                        if (index==12)
+                            Check(d.player.health==d.player.max && d.props.Any(b=>b.home && b.kind==Prop.Steel && b.hp<b.max),tag+" crouching behind steel");
+                        else Check(d.player.health<d.player.max,tag+" incoming");
                         if(!loss)
                         {
                             d.left=.01f; yield return null;
@@ -235,10 +238,12 @@ namespace Cay
                 cam.targetTexture=null;
                 if(rt) { rt.Release(); Object.Destroy(rt); }
                 if(frame) Object.Destroy(frame);
+                bool passed=File.ReadAllText(Dir+"Review.txt").EndsWith("DONE\n");
                 SessionState.EraseBool(Focus);
                 Application.runInBackground=background;
                 Time.captureFramerate=0;
-                EditorApplication.isPlaying=false;
+                if (Application.isBatchMode) EditorApplication.Exit(passed ? 0 : 1);
+                else EditorApplication.isPlaying=false;
             }
         }
     }
