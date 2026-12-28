@@ -9,7 +9,7 @@
 **Crossfire Cay** is a mobile sniper duel drawn in the bold inks and sunlit colors of an American action comic. Take the shot, get behind cover and watch the enemy’s sight line. The wall you just punched through stays broken when the tables turn.
 
 <p align="center">
-  <a href="media/palm-point.mp4"><img src="media/final-shot.gif" width="608" alt="A slow-motion finishing round crosses Palm Point"></a>
+  <a href="media/palm-point.mp4"><img src="media/final-shot.gif" width="550" alt="A slow-motion finishing round crosses Palm Point"></a>
 </p>
 
 <p align="center"><strong><a href="media/palm-point.mp4">▶ Watch the Palm Point duel · 19 seconds · HD</a></strong></p>
@@ -21,7 +21,7 @@
 <p align="center">
   <img src="media/aim.jpg" width="32%" alt="Aiming through the rifle scope">
   <img src="media/blast.jpg" width="32%" alt="Explosive barrel erupting behind cover">
-  <img src="media/dodge.jpg" width="32%" alt="The red line marks the incoming shot">
+  <img src="media/dodge.jpg" width="32%" alt="Scout dodges Rook’s red sight line at Abandoned Farm">
 </p>
 
 **Dodge.** Yellow means the enemy is tracking you. Red means the shot is committed. Step clear of the line or duck behind a section of cover that can still take the hit.
@@ -32,7 +32,7 @@
 
 <p align="center">
   <img src="media/breach.gif" width="49%" alt="Two rounds break through a single section of concrete">
-  <img src="media/arena-0.jpg" width="49%" alt="The opposing line of cover on Tropical Island">
+  <!-- <img src="media/arena-0.jpg" width="49%" alt="The opposing line of cover on Tropical Island"> -->
 </p>
 
 Concrete cracks block by block. Timber splinters, metal dents, torn sandbags spill their filling and hay bales scatter straw. Break one section and the rest still protects whoever gets there first.
@@ -40,9 +40,12 @@ Concrete cracks block by block. Timber splinters, metal dents, torn sandbags spi
 ## Five fronts. Fourteen contracts.
 
 <p align="center">
-  <img src="media/crossfire-cay.jpg" width="32%" alt="Main menu at Industrial Harbour">
-  <img src="media/map.jpg" width="32%" alt="Campaign arena selection">
-  <img src="media/contracts.jpg" width="32%" alt="Industrial Harbour contracts">
+  <!-- <img src="media/crossfire-cay.jpg" width="32%" alt="Main menu at Industrial Harbour"> -->
+  <picture>
+    <source media="(max-width: 640px)" srcset="media/map-portrait.jpg">
+    <img src="media/map.jpg" width="100%" alt="All five campaign arenas from Tropical Island to Industrial Harbour">
+  </picture>
+  <!-- <img src="media/contracts.jpg" width="32%" alt="Industrial Harbour contracts"> -->
 </p>
 
 Start with six contracts on **Tropical Island**. Fight through two missions on each new front, all the way to **Dock Strike** and **Heavy Lift** at the harbour.
@@ -68,7 +71,7 @@ Start with six contracts on **Tropical Island**. Fight through two missions on e
 <p align="center"><strong>Scout · Point operative &nbsp; / &nbsp; Rook · Rifleman</strong></p> -->
 
 <p align="center">
-  <img src="media/brick.jpg" width="49%" alt="Brick in crew selection">
+  <img src="media/brick.jpg" width="80%" alt="Brick in crew selection">
   <!-- <img src="media/viper.jpg" width="49%" alt="Viper in crew selection"> -->
 </p>
 <p align="center"><strong>Brick · Heavy &nbsp; </p>
