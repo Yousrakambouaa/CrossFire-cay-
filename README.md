@@ -61,24 +61,24 @@ Start with six contracts on **Tropical Island**. Fight through two missions on e
 
 ## Pick your crew
 
-<p align="center">
+<!-- <p align="center">
   <img src="media/scout.jpg" width="49%" alt="Scout in crew selection">
   <img src="media/rook.jpg" width="49%" alt="Rook in crew selection">
 </p>
-<p align="center"><strong>Scout · Point operative &nbsp; / &nbsp; Rook · Rifleman</strong></p>
+<p align="center"><strong>Scout · Point operative &nbsp; / &nbsp; Rook · Rifleman</strong></p> -->
 
 <p align="center">
   <img src="media/brick.jpg" width="49%" alt="Brick in crew selection">
-  <img src="media/viper.jpg" width="49%" alt="Viper in crew selection">
+  <!-- <img src="media/viper.jpg" width="49%" alt="Viper in crew selection"> -->
 </p>
 <p align="center"><strong>Brick · Heavy &nbsp; / &nbsp; Viper · Elite sniper</strong></p>
 
 ## Build your loadout
 
-<p align="center">
+<!-- <p align="center">
   <img src="media/armory.jpg" width="49%" alt="Rifle selection in the Armory">
   <img src="media/store.jpg" width="49%" alt="Store and supply options">
-</p>
+</p> -->
 
 | Rifle | Power | Shots/s | Rounds |
 | :--- | ---: | ---: | ---: |
