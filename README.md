@@ -47,7 +47,7 @@ Concrete cracks block by block. Timber splinters, metal dents, torn sandbags spi
 
 Start with six contracts on **Tropical Island**. Fight through two missions on each new front, all the way to **Dock Strike** and **Heavy Lift** at the harbour.
 
-<p align="center">
+<!-- <p align="center">
   <img src="media/arena-6.jpg" width="49%" alt="Desert Outpost">
   <img src="media/arena-8.jpg" width="49%" alt="Abandoned Farm">
 </p>
@@ -57,7 +57,7 @@ Start with six contracts on **Tropical Island**. Fight through two missions on e
   <img src="media/arena-10.jpg" width="49%" alt="Urban City">
   <img src="media/arena-12.jpg" width="49%" alt="Industrial Harbour">
 </p>
-<p align="center"><strong>Urban City &nbsp; / &nbsp; Industrial Harbour</strong></p>
+<p align="center"><strong>Urban City &nbsp; / &nbsp; Industrial Harbour</strong></p> -->
 
 ## Pick your crew
 
@@ -71,7 +71,8 @@ Start with six contracts on **Tropical Island**. Fight through two missions on e
   <img src="media/brick.jpg" width="49%" alt="Brick in crew selection">
   <!-- <img src="media/viper.jpg" width="49%" alt="Viper in crew selection"> -->
 </p>
-<p align="center"><strong>Brick · Heavy &nbsp; / &nbsp; Viper · Elite sniper</strong></p>
+<p align="center"><strong>Brick · Heavy &nbsp; </p>
+<!-- / &nbsp; Viper · Elite sniper</strong> -->
 
 ## Build your loadout
 
@@ -88,22 +89,22 @@ Start with six contracts on **Tropical Island**. Fight through two missions on e
 
 Choose the Reef Runner for rapid follow-up shots or the Sunbreaker for a harder first hit. Spend cash on upgrades or merge two items of equal rank. Helmets soften headshots. Vests boost health and reduce body and blast damage.
 
-<p align="center">
+<!-- <p align="center">
   <img src="media/armor.jpg" width="49%" alt="Protective vest preview">
   <img src="media/helmet.jpg" width="49%" alt="Helmet preview">
-</p>
+</p> -->
 
 ## Ride the final round
 
 [![Watch the duel from first shot to chest reveal](media/tracer.jpg)](media/palm-point.mp4)
 
 A lethal shot slows time at the muzzle. Follow the bullet across the arena to impact, then swing back to your operative for the celebration. Collect the win and open the chest to see what you earned.
-
+<!-- 
 <p align="center">
   <img src="media/salute.jpg" width="32%" alt="Winning operative celebrates">
   <img src="media/victory.jpg" width="32%" alt="Victory and mission rewards">
   <img src="media/reward.jpg" width="32%" alt="Opened chest and revealed prize">
-</p>
+</p> -->
 
 [▶ Palm Point · Full duel and chest reveal](media/palm-point.mp4) · 720p MP4 · 7.6 MB
 
@@ -111,12 +112,12 @@ A lethal shot slows time at the muzzle. Follow the bullet across the arena to im
 
 ## Portrait or landscape
 
-<p align="center">
+<!-- <p align="center">
   <img src="media/mobile-home.jpg" width="24%" alt="Portrait home screen">
   <img src="media/mobile-crew3.jpg" width="24%" alt="Portrait crew preview">
   <img src="media/mobile-arena6.jpg" width="24%" alt="Portrait Desert Outpost duel">
   <img src="media/mobile-scope6.jpg" width="24%" alt="Portrait scope and fire control">
-</p>
+</p> -->
 
 Turn your phone mid-duel or lock your preferred orientation in Settings. The scope, controls and crew previews adapt while the battle continues.
 
