@@ -53,7 +53,8 @@ local.properties
 # Keep local source recordings, continuation data and diagnostic captures private.
 /ProductionTools/Audio/
 /ProductionTools/audit.py
-/Verification/FirstBuild/
+/Verification/
+/CROSSFIRE-CAY.md
 
 # Imported samples and demo packs outside the production project
 /Assets/TutorialInfo/
@@ -74,3 +75,20 @@ local.properties
 /Assets/JMO Assets/Cartoon FX Remaster/CFXRF Demo.unity.meta
 /Assets/JMO Assets/Cartoon FX Remaster/Demo Assets/
 /Assets/JMO Assets/Cartoon FX Remaster/Demo Assets.meta
+
+# Generated mobile builds and editor diagnostics
+/[Ee]xported[Oo]bj/
+/[Bb]uildReports/
+/.gradle/
+/.vsconfig
+*.apk.idsig
+*.aab.symbols.zip
+*.stackdump
+
+# Private mobile signing and service configuration
+*.keystore.*
+*.jks.*
+*.mobileprovision
+**/google-services.json
+**/GoogleService-Info.plist
+**/secrets.json

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="514" height="32" viewBox="0 0 514 32">
+  <path fill="#ffc136" d="M6 0h156l-6 32H0z"/>
+  <path fill="#133048" d="M170 0h176l-6 32H164z"/>
+  <path fill="#ac2521" d="M354 0h160l-6 32H348z"/>
+  <g fill="white" font-family="Arial,sans-serif" font-size="13" font-weight="bold" text-anchor="middle" letter-spacing="1">
+    <text x="81" y="21" fill="#101c2a">MOBILE SNIPER</text>
+    <text x="255" y="21">SOLO CAMPAIGN</text>
+    <text x="431" y="21">14 CONTRACTS</text>
+  </g>
+</svg>
