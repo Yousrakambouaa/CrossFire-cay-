@@ -43,7 +43,7 @@ namespace Cay
                 }
             }
             catch (ArgumentException) { }
-            return new Profile();
+            return new Profile { high = !Application.isMobilePlatform || SystemInfo.systemMemorySize > 4096 };
         }
         public void Save() { if (sandbox) return; PlayerPrefs.SetString(Key, JsonUtility.ToJson(this)); PlayerPrefs.Save(); }
         public int Cost(int i) => 45 * bags[i].Rank + 15;

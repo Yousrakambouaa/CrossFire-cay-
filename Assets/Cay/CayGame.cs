@@ -187,7 +187,61 @@ namespace Cay
             }
         }
         Inspection preview;
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        Text frameStats;
+        string frameReading = "-- FPS   -- ms";
+        double sampleStart;
+        int sampleFrames;
+        bool levelPicker;
+
+        void SampleFrames()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (sampleStart == 0) { sampleStart = now; return; }
+            sampleFrames++;
+            double elapsed = now - sampleStart;
+            if (elapsed < .5) return;
+            frameReading = $"{sampleFrames / elapsed:0} FPS   {elapsed * 1000 / sampleFrames:0.0} ms";
+            frameStats.text = frameReading;
+            sampleStart = now;
+            sampleFrames = 0;
+        }
+
         void Draw()
+        {
+            if (page == Page.Home && levelPicker)
+            {
+                u.Clear();
+                u.Flood(Ink);
+                u.Button("BACK", X, 47, 130, 42, () => { levelPicker = false; Draw(); }, 1);
+                int columns = u.Wide ? 3 : 2;
+                int rows = (book.missions.Length + columns - 1) / columns;
+                float width = Mathf.Min(220, (W - 16) / columns);
+                float height = Mathf.Min(65, (H - 88) / rows);
+                for (int i = 0; i < book.missions.Length; i++)
+                {
+                    int id = i;
+                    float x = X + (i % columns - (columns - 1) * .5f) * width;
+                    float y = (H + 66 - rows * height) * .5f + (i / columns + .5f) * height;
+                    u.Button($"{i + 1}. {book.missions[i].title}", x, y, width - 8, height - 9,
+                        () => { levelPicker = false; mission = id; StartBattle(); }, 3, 16);
+                }
+            }
+            else
+            {
+                DrawPage();
+                if (page == Page.Home)
+                    u.Button("LEVELS", u.Wide ? X : 240, 42, 120, 42, () => { levelPicker = true; Draw(); }, 1);
+            }
+            float statsY = u.Wide && page == Page.Match ? 59 : 9;
+            u.Box(X, statsY, 142, 18, new Color(0, 0, 0, .8f));
+            frameStats = u.Label(frameReading, X, statsY, 142, 18, 13, White);
+        }
+
+        void DrawPage()
+#else
+        void Draw()
+#endif
         {
             preview?.Close();
             preview = null;
@@ -409,6 +463,9 @@ namespace Cay
         }
         void Update()
         {
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            SampleFrames();
+#endif
             float dt = Time.deltaTime;
 #if UNITY_ANDROID && !UNITY_EDITOR
             TrackRotation();
