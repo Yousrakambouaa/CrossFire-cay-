@@ -18,11 +18,11 @@
 
 **Attack.** Drag the scope onto your target and fire in quick succession. Aim for an exposed shoulder, cut a sight line through cover or hit a barrel while your rival is still beside it.
 
-<p align="center">
+<!-- <p align="center">
   <img src="media/aim.jpg" width="32%" alt="Aiming through the rifle scope">
   <img src="media/blast.jpg" width="32%" alt="Explosive barrel erupting behind cover">
   <img src="media/dodge.jpg" width="32%" alt="Scout dodges Rook’s red sight line at Abandoned Farm">
-</p>
+</p> -->
 
 **Dodge.** Yellow means the enemy is tracking you. Red means the shot is committed. Step clear of the line or duck behind a section of cover that can still take the hit.
 

@@ -12,8 +12,9 @@ class CayImport : AssetPostprocessor
             prop.importLights = prop.importCameras = prop.importAnimation = false;
             prop.animationType = ModelImporterAnimationType.None;
             prop.addCollider = false;
-            // Only these two small sets use vertex support points for ground contact.
-            prop.isReadable = assetPath.EndsWith("/BagsPieces.fbx") || assetPath.EndsWith("/HayPieces.fbx");
+            // SoftCover builds colliders from intact meshes and reads broken pieces for ground contact.
+            prop.isReadable = assetPath.EndsWith("/Bags.fbx") || assetPath.EndsWith("/Hay.fbx")
+                || assetPath.EndsWith("/BagsPieces.fbx") || assetPath.EndsWith("/HayPieces.fbx");
             return;
         }
         if (!assetPath.StartsWith("Assets/Cay/Source/")) return;
