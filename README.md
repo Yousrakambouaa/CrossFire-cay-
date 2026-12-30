@@ -1,5 +1,9 @@
-![Crossfire Cay — Break cover. Beat the clock.](media/banner.jpg)
-
+<!-- ![Crossfire Cay — Break cover. Beat the clock.](media/banner.jpg) -->
+<p>
+  <img src="Verification/Frames/Home.png" alt="Crossfire Cay main menu" width="29%">
+  <img src="Verification/Frames/Scope.png" alt="Aiming at an opponent in Palm Point" width="29%">
+  <img src="Verification/Frames/Defense.png" alt="Taking cover during an enemy attack" width="29%">
+</p>
 <p align="center">
   <img src="media/badges.svg" width="514" alt="Mobile sniper · Solo campaign · 14 contracts">
 </p>
