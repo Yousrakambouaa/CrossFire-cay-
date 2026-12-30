@@ -1,137 +1,96 @@
-<!-- ![Crossfire Cay — Break cover. Beat the clock.](media/banner.jpg) -->
-<p>
-  <img src="media/Home.png" alt="Crossfire Cay main menu" width="29%">
-  <img src="media/Scope.png" alt="Aiming at an opponent in Palm Point" width="29%">
-  <img src="media/Defense.png" alt="Taking cover during an enemy attack" width="29%">
-</p>
-<p align="center">
-  <img src="media/badges.svg" width="514" alt="Mobile sniper · Solo campaign · 14 contracts">
-</p>
+# Crossfire Cay
 
-**The sniper across the water has one block of concrete left.** You can spend the last seconds of your turn waiting for a clear shot. Or you can put a round through the crack and make your own opening.
-
-**Crossfire Cay** is a mobile sniper duel drawn in the bold inks and sunlit colors of an American action comic. Take the shot, get behind cover and watch the enemy’s sight line. The wall you just punched through stays broken when the tables turn.
+**An offline, single-player sniper duel for Android.** You have seven seconds on Palm Point to line up a shot. Your rival slips behind a cracked wall. Do you wait for them to move, or spend another round breaking through?
 
 <p align="center">
-  <a href="media/palm-point.mp4"><img src="media/final-shot.gif" width="550" alt="A slow-motion finishing round crosses Palm Point"></a>
+  <img src="media/Home.png" width="30%" alt="Crossfire Cay home screen">
+  <img src="media/Scope.png" width="30%" alt="Aiming through the scope on Palm Point">
+  <img src="media/Defense.png" width="30%" alt="Watching the enemy sight line from behind cover">
 </p>
-
-<p align="center"><strong><a href="media/palm-point.mp4">▶ Watch the Palm Point duel · 19 seconds · HD</a></strong></p>
-
-## Read the line. Make your move.
-
-**Attack.** Drag the scope onto your target and fire in quick succession. Aim for an exposed shoulder, cut a sight line through cover or hit a barrel while your rival is still beside it.
-
-<!-- <p align="center">
-  <img src="media/aim.jpg" width="32%" alt="Aiming through the rifle scope">
-  <img src="media/blast.jpg" width="32%" alt="Explosive barrel erupting behind cover">
-  <img src="media/dodge.jpg" width="32%" alt="Scout dodges Rook’s red sight line at Abandoned Farm">
-</p> -->
-
-**Dodge.** Yellow means the enemy is tracking you. Red means the shot is committed. Step clear of the line or duck behind a section of cover that can still take the hit.
-
-**Listen for the turn.** Rifle reports and impact sounds cut through the duel score. The music shifts as you go on defense, then gives way to victory and prize cues. Each arena supports its own music track.
-
-## Cover remembers every shot
 
 <p align="center">
-  <img src="media/breach.gif" width="49%" alt="Two rounds break through a single section of concrete">
-  <!-- <img src="media/arena-0.jpg" width="49%" alt="The opposing line of cover on Tropical Island"> -->
+  <strong><a href="media/palm-point.mp4">▶ Watch the Palm Point duel</a></strong> · 19 seconds · 720p MP4 · 7.6 MB
 </p>
 
-Concrete cracks block by block. Timber splinters, metal dents, torn sandbags spill their filling and hay bales scatter straw. Break one section and the rest still protects whoever gets there first.
+## How a duel works
 
-## Five fronts. Fourteen contracts.
+You and an AI rival take turns attacking and defending. The clock resets when your next attack begins. **The damage to cover stays, and so does the ammo count in your magazine.**
+
+**On attack**, drag the scope to aim. Take a clear shot, break a block, or hit a barrel to damage several nearby sections at once. A block can fall when it loses its last support, opening a wider gap than you aimed for.
 
 <p align="center">
-  <!-- <img src="media/crossfire-cay.jpg" width="32%" alt="Main menu at Industrial Harbour"> -->
-  <picture>
-    <source media="(max-width: 640px)" srcset="media/map-portrait.jpg">
-    <img src="media/map.jpg" width="100%" alt="All five campaign arenas from Tropical Island to Industrial Harbour">
-  </picture>
-  <!-- <img src="media/contracts.jpg" width="32%" alt="Industrial Harbour contracts"> -->
+  <img src="media/breach.gif" width="48%" alt="Two hits break through the same concrete block">
+  <img src="media/blast.jpg" width="48%" alt="A barrel explodes beside the opposing wall">
 </p>
 
-Start with six contracts on **Tropical Island**. Fight through two missions on each new front, all the way to **Dock Strike** and **Heavy Lift** at the harbour.
+**On defense**, watch the enemy sight line. Yellow means it still follows you. When it turns red, the aim is locked. Step out of its path or get behind a block that can take the hit.
 
-<!-- <p align="center">
-  <img src="media/arena-6.jpg" width="49%" alt="Desert Outpost">
-  <img src="media/arena-8.jpg" width="49%" alt="Abandoned Farm">
-</p>
-<p align="center"><strong>Desert Outpost &nbsp; / &nbsp; Abandoned Farm</strong></p>
+**On the winning shot**, time slows and the camera follows the round across the arena. The full clip continues through the victory celebration and chest reveal.
 
 <p align="center">
-  <img src="media/arena-10.jpg" width="49%" alt="Urban City">
-  <img src="media/arena-12.jpg" width="49%" alt="Industrial Harbour">
+  <a href="media/palm-point.mp4"><img src="media/final-shot.gif" width="608" alt="Slow-motion finishing shot across Palm Point. Open the full duel video."></a>
+  <br>
+  <sub>Recorded in Unity Play Mode with shorter turns, combat sounds on and music muted.</sub>
 </p>
-<p align="center"><strong>Urban City &nbsp; / &nbsp; Industrial Harbour</strong></p> -->
 
-## Pick your crew
+## Campaign
 
-<!-- <p align="center">
-  <img src="media/scout.jpg" width="49%" alt="Scout in crew selection">
-  <img src="media/rook.jpg" width="49%" alt="Rook in crew selection">
-</p>
-<p align="center"><strong>Scout · Point operative &nbsp; / &nbsp; Rook · Rifleman</strong></p> -->
+Win a contract to unlock the next one, or replay earlier fights to earn cash. The **14 contracts** start with six on Tropical Island, followed by two each at Desert Outpost, Abandoned Farm, Urban City and Industrial Harbour.
+
+[![The five arenas in campaign order](media/map.jpg)](media/map-portrait.jpg)
+
+[View the vertical map](media/map-portrait.jpg) · [See the final two contracts](media/contracts.jpg)
+
+## Crew and equipment
+
+Start with Scout and the Tidewatch. Your choice of operative sets your base health. A vest adds health and reduces body and blast damage, while a helmet protects against headshots.
 
 <p align="center">
-  <img src="media/brick.jpg" width="80%" alt="Brick in crew selection">
-  <!-- <img src="media/viper.jpg" width="49%" alt="Viper in crew selection"> -->
+  <img src="media/brick.jpg" width="48%" alt="Brick, the heavy operative, in the crew menu">
+  <img src="media/armory.jpg" width="48%" alt="Rifle selection and upgrades in the Armory">
 </p>
-<p align="center"><strong>Brick · Heavy &nbsp; </p>
-<!-- / &nbsp; Viper · Elite sniper</strong> -->
 
-## Build your loadout
+| Rifle | Base power | Shots per second | Magazine | Reload |
+| :--- | ---: | ---: | ---: | ---: |
+| Tidewatch | 34 | 2.5 | 19 | 1.70 s |
+| Reef Runner | 28 | 3.5 | 27 | 1.32 s |
+| Sunbreaker | 58 | 1.75 | 14 | 1.48 s |
 
-<!-- <p align="center">
-  <img src="media/armory.jpg" width="49%" alt="Rifle selection in the Armory">
-  <img src="media/store.jpg" width="49%" alt="Store and supply options">
-</p> -->
+The Reef Runner gives you the most follow-up shots to break cover. The Sunbreaker hits hardest when you only get one opening. Reloading starts when the magazine runs dry. In the Armory, spend cash to upgrade an item or merge two copies of the same rank.
 
-| Rifle | Power | Shots/s | Rounds |
-| :--- | ---: | ---: | ---: |
-| Tidewatch | 34 | 2.5 | 19 |
-| Reef Runner | 28 | 3.5 | 27 |
-| Sunbreaker | 58 | 1.75 | 14 |
+## Controls
 
-Choose the Reef Runner for rapid follow-up shots or the Sunbreaker for a harder first hit. Spend cash on upgrades or merge two items of equal rank. Helmets soften headshots. Vests boost health and reduce body and blast damage.
+Rotate your phone during a duel or choose **Auto**, **Portrait** or **Landscape** under **Settings → Orientation**.
 
-<!-- <p align="center">
-  <img src="media/armor.jpg" width="49%" alt="Protective vest preview">
-  <img src="media/helmet.jpg" width="49%" alt="Helmet preview">
-</p> -->
+| Action | Touch | Keyboard in Unity |
+| --- | --- | --- |
+| Open scope and fire | Tap to scope, then tap again or press **FIRE** | Space to scope, then Space to fire |
+| Aim | Drag while scoped | WASD or arrow keys |
+| Dodge | Drag sideways or hold **LEFT** or **RIGHT** | A / D or ← / → |
+| Pause | Tap the pause icon | Esc to leave the scope, then Esc to pause |
 
-## Ride the final round
+## Technology
 
-[![Watch the duel from first shot to chest reveal](media/tracer.jpg)](media/palm-point.mp4)
+| System | How it works |
+| --- | --- |
+| Unity 6.3 and C# | [Duel.cs](Assets/Cay/Duel.cs) handles turn timing, enemy decisions, ammunition and hit detection. Falling blocks use the same positions for drawing and collision checks. |
+| Universal Render Pipeline 17.3 | A [custom shader](Assets/Cay/Island.shader) gives the scenery its printed comic look. [Breakage.cs](Assets/Cay/Breakage.cs) reuses debris and dust effects, with smaller pools on low quality. |
+| Unity Input System and uGUI | [Controls.cs](Assets/Cay/Controls.cs) handles touch, mouse and keyboard input. The [portrait](Assets/Cay/BattleUI.cs) and [landscape](Assets/Cay/WideBattle.cs) layouts share the same duel state. |
+| ScriptableObjects | The [Field Guide](Assets/Cay/Production/Field%20Guide.asset) stores contract settings, equipment stats and prices so they can be tuned in the Unity Inspector. |
+| AudioMixer and PlayerPrefs | [Feedback.cs](Assets/Cay/Feedback.cs) separates music, combat sounds and interface audio. [Profile.cs](Assets/Cay/Profile.cs) saves progress, inventory and preferences locally. |
 
-A lethal shot slows time at the muzzle. Follow the bullet across the arena to impact, then swing back to your operative for the celebration. Collect the win and open the chest to see what you earned.
-<!-- 
-<p align="center">
-  <img src="media/salute.jpg" width="32%" alt="Winning operative celebrates">
-  <img src="media/victory.jpg" width="32%" alt="Victory and mission rewards">
-  <img src="media/reward.jpg" width="32%" alt="Opened chest and revealed prize">
-</p> -->
+## Run in Unity
 
-[▶ Palm Point · Full duel and chest reveal](media/palm-point.mp4) · 720p MP4 · 7.6 MB
+1. Open the project root in **Unity 6000.3.24f1** and let Unity finish importing assets and packages.
+2. Open [Crossfire Cay.unity](Assets/Cay/Crossfire%20Cay.unity) and press **Play**.
+3. Try **450 × 900** and **900 × 450** in Game view to check both orientations during a match.
 
-<sub>Captured in Unity Play Mode with shortened turn timers and combat sound effects. Music is muted in the reel.</sub>
+**Verification** — Stop Play Mode with the scene open and select **Cay → Play verification**. The checks use a separate player profile.
 
-## Portrait or landscape
+**Android development build** — Install Android Build Support with the SDK, NDK and OpenJDK, then select **Cay → Android development build**. Unity writes `Builds/CrossfireCay.apk`. The minimum Android version is 8.0 (API 26).
 
-<!-- <p align="center">
-  <img src="media/mobile-home.jpg" width="24%" alt="Portrait home screen">
-  <img src="media/mobile-crew3.jpg" width="24%" alt="Portrait crew preview">
-  <img src="media/mobile-arena6.jpg" width="24%" alt="Portrait Desert Outpost duel">
-  <img src="media/mobile-scope6.jpg" width="24%" alt="Portrait scope and fire control">
-</p> -->
-
-Turn your phone mid-duel or lock your preferred orientation in Settings. The scope, controls and crew previews adapt while the battle continues.
-
-**Built with Unity 6.3 LTS · C# · Universal Render Pipeline (URP)**
-
----
+## License and credits
 
 **Copyright © 2026 Yousra KAMBOUA. All rights reserved.**
 
-Crossfire Cay is proprietary commercial software. It is not open source. Public viewing does not authorize copying, modification, redistribution, asset extraction, commercial exploitation or derivative works beyond applicable permissions. See the [proprietary license](LICENSE) and [third-party notices](THIRD_PARTY.md).
+Crossfire Cay is proprietary commercial software. Public viewing does not grant permission to copy, modify, redistribute or extract game assets. See the [proprietary license](LICENSE) and [third-party notices](THIRD_PARTY.md).
