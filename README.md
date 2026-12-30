@@ -5,7 +5,9 @@
 <p align="center">
   <img src="media/Home.png" width="30%" alt="Crossfire Cay home screen">
   <img src="media/Scope.png" width="30%" alt="Aiming through the scope on Palm Point">
-  <img src="media/Defense.png" width="30%" alt="Watching the enemy sight line from behind cover">
+  <img src="media/urban-city-defense.png" width="30%" alt="Urban City UI preview with Brick’s red sight line locked on Scout and separate dodge buttons">
+  <br>
+  <sub>Home · Palm Point attack · Urban City defense (UI preview)</sub>
 </p>
 
 <p align="center">
